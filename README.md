@@ -8,7 +8,7 @@ Tableau de bord de télémétrie **temps réel** pour **Forza Horizon 6**, avec 
 Un projet **OverFlow92**.
 
 ![Widgets](https://img.shields.io/badge/widgets-17-7EE06A?labelColor=14281A)
-![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-7EE06A?labelColor=14281A)
+![Dev : Python 3.11+](https://img.shields.io/badge/dev-python%203.11%2B-7EE06A?labelColor=14281A)
 ![Windows](https://img.shields.io/badge/OS-Windows-7EE06A?labelColor=14281A)
 ![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-7EE06A?labelColor=14281A)
 
@@ -25,7 +25,7 @@ Un projet **OverFlow92**.
 - **Sessions enregistrées** (SQLite) et **replay** avec scrubber et vitesse ×0,5 à ×4
 - **Vue mobile** et **accès réseau local** (tablette, téléphone, second PC)
 - **Export CSV** d'une session, page d'analyse
-- Installation en Python (venv) ou **`.exe`** autonome (PyInstaller)
+- **`.exe` autonome, sans Python** (PyInstaller) ; installation depuis les sources en option pour les développeurs
 
 | Sessions enregistrées | Replay |
 |---|---|
@@ -33,38 +33,20 @@ Un projet **OverFlow92**.
 
 ---
 
-## Prérequis
+## Démarrage rapide (aucun Python requis)
 
-- **Windows 10 / 11** (64 bits)
-- **Python 3.11 ou supérieur**
-  → Télécharger sur [python.org](https://www.python.org/downloads/)
-  → **Cocher "Add Python to PATH"** lors de l'installation
-- Connexion Internet pour la première installation (téléchargement des dépendances)
+1. Téléchargez **`FH6Telemetry.exe`** depuis la page [Releases](https://github.com/OverFlow92/fh6-telemetry/releases).
+2. **Double-cliquez** dessus. C'est tout : une petite fenêtre « FH6 Telemetry » s'ouvre, le serveur démarre et affiche l'adresse du dashboard.
+3. Cliquez sur **« Ouvrir le dashboard »** (ou allez sur `http://localhost:8000/dashboard.html`).
+4. Réglez le jeu (section suivante) et roulez.
 
----
+Prérequis : **Windows 10 / 11 (64 bits)**. Rien d'autre à installer.
 
-## Installation (première fois)
-
-Double-cliquez sur **`INSTALL.bat`**.
-
-Le script :
-1. Vérifie que Python est installé
-2. Crée un environnement virtuel isolé (`.venv/`)
-3. Installe automatiquement `fastapi`, `uvicorn` et `pydantic`
-4. Crée le dossier `data/` pour la base de données
-
-> Si Windows affiche un avertissement SmartScreen ("application non reconnue"), cliquez **"Informations complémentaires" → "Exécuter quand même"**. Le script ne contient que des commandes pip standard.
-
----
-
-## Démarrage
-
-1. Double-cliquez sur **`START.bat`**
-   - Une fenêtre UAC s'ouvre pour autoriser la gestion du pare-feu → cliquez **Oui**
-   - Le serveur démarre et écoute sur `http://localhost:8000`
-
-2. Double-cliquez sur **`OUVRIR_DASHBOARD.bat`**
-   - Ouvre automatiquement le dashboard et la liste des sessions dans votre navigateur
+> **SmartScreen :** l'exécutable n'est pas signé. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **« Informations complémentaires » → « Exécuter quand même »**.
+>
+> **Pare-feu Windows :** au premier lancement, Windows peut demander d'autoriser l'application sur le réseau. Cliquez sur **Autoriser l'accès** (réseaux privés). C'est nécessaire seulement si le jeu ou le navigateur est sur un autre appareil (autre PC, Xbox, tablette, téléphone) ; sur le même PC, tout fonctionne sans.
+>
+> L'exécutable ne demande pas de droits administrateur. Vos sessions enregistrées sont stockées dans un dossier `data/` créé **à côté de l'exécutable**.
 
 ---
 
@@ -111,7 +93,20 @@ Dans le jeu, allez dans :
 
 ---
 
+## Pour les développeurs (installation avec Python)
+
+Utile pour modifier le code ou compiler l'exécutable. **Python 3.11 ou supérieur** requis ([python.org](https://www.python.org/downloads/), cocher « Add Python to PATH »).
+
+1. Double-cliquez sur **`INSTALL.bat`** : il crée un environnement virtuel (`.venv/`), installe `fastapi`, `uvicorn` et `pydantic`, puis crée `data/`. Le lanceur `py -3` est utilisé si `python` n'est pas dans le PATH.
+2. Lancez **`START.bat`**. Il démarre, dans l'ordre : `FH6Telemetry.exe` (à côté ou dans `dist\`) s'il existe, sinon le venv, sinon `py -3`, sinon le Python du système (avec une demande UAC pour ouvrir le port 8000 du pare-feu). Si rien n'est utilisable, il vous renvoie vers l'exécutable de la page Releases.
+3. `OUVRIR_DASHBOARD.bat` ouvre le dashboard et la liste des sessions dans le navigateur.
+4. `BUILD_EXE.bat` compile `dist\FH6Telemetry.exe` (PyInstaller).
+
+---
+
 ## Test sans le jeu (Fake Transmitter)
+
+Le faux émetteur est un **outil de développement** : il nécessite Python (installation des sources, voir ci-dessus) et n'est pas inclus dans `FH6Telemetry.exe`.
 
 Pour tester le dashboard sans lancer FH6 :
 
@@ -136,8 +131,7 @@ Si le jeu tourne sur un PC différent du serveur :
 
 2. Dans FH6, utilisez cette IP comme adresse de sortie des données
 
-3. Le pare-feu est géré automatiquement par `START.bat` (port TCP 8000).
-   Pour le port UDP 5300 (réception télémétrie), ajoutez manuellement si besoin :
+3. Pare-feu : avec `FH6Telemetry.exe`, acceptez l'invite de Windows au premier lancement (**Autoriser l'accès**, réseaux privés) : elle ouvre le TCP 8000 et l'UDP 5300 pour l'application. Avec `START.bat` en mode développeur, le port TCP 8000 est géré par le lanceur ; pour l'UDP 5300 (réception de la télémétrie), ajoutez si besoin :
    ```powershell
    New-NetFirewallRule -DisplayName "FH6 Telemetry UDP" -Direction Inbound -Protocol UDP -LocalPort 5300 -Action Allow
    ```
@@ -192,19 +186,19 @@ fh6-telemetry/
 
 ## Dépannage
 
-**"Python n'est pas reconnu comme commande interne"**
-→ Réinstallez Python en cochant **"Add Python to PATH"**, puis redémarrez Windows.
+**"Python n'est pas installé" / "'python' n'est pas reconnu" (INSTALL.bat ou START.bat)**
+→ Vous n'avez pas besoin de Python : téléchargez **`FH6Telemetry.exe`** depuis la page [Releases](https://github.com/OverFlow92/fh6-telemetry/releases) et double-cliquez dessus. Python 3.11+ n'est utile que pour le développement (cocher « Add Python to PATH » à l'installation).
 
 **"INSTALL.bat est bloqué par Windows SmartScreen"**
 → Clic droit sur INSTALL.bat → Propriétés → cochez "Débloquer" → OK.
 
 **Le dashboard reste sur "Déconnecté" (pas de données)**
 - Vérifiez que le port dans FH6 est bien **5300** et l'IP **127.0.0.1**
-- Vérifiez que le serveur est bien démarré (fenêtre START.bat ouverte)
+- Vérifiez que le serveur est bien démarré (la fenêtre « FH6 Telemetry » de l'exécutable est ouverte et indique « En ligne »)
 - Vérifiez que le format des données est **"Car Dash"** (pas "Sled")
 
 **Le pare-feu Windows bloque le port 8000**
-→ START.bat gère cela automatiquement via UAC. Si le problème persiste :
+→ Avec l'exécutable, acceptez l'invite de Windows au premier lancement (« Autoriser l'accès »). En mode développeur, `START.bat` gère le port via UAC. Si le problème persiste :
 ```
 netsh advfirewall firewall add rule name="FH6 Telemetry HTTP" dir=in action=allow protocol=tcp localport=8000
 ```

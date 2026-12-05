@@ -10,20 +10,30 @@ echo  ============================================
 echo.
 
 :: ── 1. Verifier Python ──────────────────────────────────────────────────────
+:: Python peut etre absent du PATH alors que le lanceur "py" est installe.
+set "PYCMD=python"
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo  [ERREUR] Python n'est pas installe ou pas dans le PATH.
-    echo.
-    echo  Telecharger Python 3.11+ sur :
-    echo    https://www.python.org/downloads/
-    echo.
-    echo  IMPORTANT : cocher "Add Python to PATH" lors de l'installation.
-    echo.
-    pause
-    exit /b 1
+    set "PYCMD=py -3"
+    py -3 --version >nul 2>&1
+    if errorlevel 1 (
+        echo.
+        echo  [INFO] Python n'est pas installe ^(ou pas dans le PATH^).
+        echo.
+        echo  Vous n'avez PAS besoin de Python pour utiliser FH6 Telemetry :
+        echo    telechargez simplement FH6Telemetry.exe depuis la page Releases
+        echo    https://github.com/OverFlow92/fh6-telemetry/releases
+        echo    puis double-cliquez dessus.
+        echo.
+        echo  Python 3.11+ n'est utile que pour travailler sur le code :
+        echo    https://www.python.org/downloads/  ^(cocher "Add Python to PATH"^)
+        echo.
+        pause
+        exit /b 1
+    )
 )
 
-for /f "tokens=2" %%v in ('python --version 2^>^&1') do set PY_VER=%%v
+for /f "tokens=2" %%v in ('%PYCMD% --version 2^>^&1') do set PY_VER=%%v
 echo  Python detecte : %PY_VER%
 
 :: Verifier version minimale (3.11+)
@@ -49,7 +59,7 @@ if exist ".venv\Scripts\python.exe" (
     echo  Mise a jour des dependances...
 ) else (
     echo  Creation de l'environnement virtuel (.venv^)...
-    python -m venv .venv
+    %PYCMD% -m venv .venv
     if errorlevel 1 (
         echo.
         echo  [ERREUR] Impossible de creer l'environnement virtuel.

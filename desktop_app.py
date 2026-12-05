@@ -66,6 +66,7 @@ class DesktopApp:
             ("Adresse IP",    "ip"),
             ("Port UDP",      "udp"),
             ("Port HTTP",     "http"),
+            ("Dashboard",     "url"),
             ("Données Forza", "data"),
         ]
         self._vals = {}
@@ -87,6 +88,7 @@ class DesktopApp:
         self._vals["ip"].config(text=self.ip)
         self._vals["udp"].config(text=str(config.UDP_PORT))
         self._vals["http"].config(text=str(config.HTTP_PORT))
+        self._vals["url"].config(text=f"http://{self.ip}:{config.HTTP_PORT}/dashboard.html")
         self._vals["srv"].config(text="● En ligne", fg="#1a9e3f")
 
     def start_server(self):

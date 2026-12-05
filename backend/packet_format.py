@@ -1,12 +1,13 @@
 """
-FH6 UDP 'Car Dash' packet — 324 bytes, little-endian.
+FH6 UDP 'Car Dash' packet — decoded structure: 323 bytes, little-endian
+(packets of 324 bytes or more are accepted; trailing bytes are ignored).
 
 Layout:
   Sled  (0–231):  core vehicle physics (identical to FH5)
   FH6   (232–243): CarGroup, SmashableVelDiff, SmashableMass
   Dash  (244–322): position, inputs, lap timing
 
-We use struct.unpack_from so packets slightly over 323 bytes are fine.
+We use struct.unpack_from so packets over 323 bytes are fine.
 Confirmed offsets from community tools:
   speed @ 256, throttle @ 315, brake @ 316, gear @ 319
 """

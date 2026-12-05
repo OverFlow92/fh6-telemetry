@@ -16,6 +16,29 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from backend.packet_format import PACKET_STRUCT, FIELDS
 
 
+LAP_BASE_S = 20.0   # durée d'un tour simulé (courte, pour voir des tours en quelques secondes)
+
+
+def lap_time_s(n: int) -> float:
+    """Durée simulée du tour n (n >= 1) : 20,0 à 21,5 s, déterministe."""
+    return LAP_BASE_S + 1.5 * abs(math.sin(n * 2.3))
+
+
+def lap_info(t: float) -> tuple[int, float, float, float]:
+    """Retourne (lap_no, cur_lap_time, last_lap_time, best_lap_time) à l'instant t.
+
+    Comme dans le jeu : last/best valent 0 avant le premier tour terminé.
+    """
+    n, start = 1, 0.0
+    last = best = 0.0
+    while t >= start + lap_time_s(n):
+        last = lap_time_s(n)
+        best = last if best == 0.0 else min(best, last)
+        start += last
+        n += 1
+    return n, t - start, last, best
+
+
 def make_packet(t: float, ts_ms: int) -> bytes:
     """Synthetic telemetry that looks like a car going round a circuit."""
     throttle = int(180 + 75 * math.sin(t * 0.4))
@@ -26,6 +49,8 @@ def make_packet(t: float, ts_ms: int) -> bytes:
     gear = max(1, min(8, int(speed / 7) + 1))          # gear 1–8 (FH6: 0=N, 1=1st, 2=2nd…)
     steer      = int(60 * math.sin(t * 0.2))
     drift_sim  = 0.18 * math.sin(t * 0.25)     # ±0.18 rad ≈ ±10° dérive simulée
+
+    lap_no, cur_lap, last_lap, best_lap = lap_info(t)
 
     v = {f: 0 for f in FIELDS}
     v.update({
@@ -86,11 +111,11 @@ def make_packet(t: float, ts_ms: int) -> bytes:
         "boost": max(0.0, 8.0 * (throttle / 255)),
         "fuel": max(0.0, 1.0 - t / 3600.0),
         "dist_traveled": speed * t,
-        "cur_lap_time": float(t % 90),
-        "best_lap_time": 87.452,
-        "last_lap_time": 89.123,
+        "cur_lap_time": cur_lap,
+        "best_lap_time": best_lap,
+        "last_lap_time": last_lap,
         "cur_race_time": float(t),
-        "lap_no": int(t / 90) + 1,
+        "lap_no": lap_no,
         "race_pos": 1,
         "accel":   throttle,
         "brake":   brake,

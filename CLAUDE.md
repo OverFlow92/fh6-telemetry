@@ -64,7 +64,7 @@ Variables globales de configuration. Modifier ici pour changer ports ou interval
 ---
 
 ### `packet_format.py`
-Structure du paquet UDP FH6 (`Car Dash`, 324 octets, little-endian).
+Structure du paquet UDP FH6 (`Car Dash`, little-endian). Structure décodée : 323 octets ; les paquets de 324 octets (ou plus) sont acceptés, les octets en trop sont ignorés.
 
 ```
 Offsets principaux :
@@ -166,6 +166,7 @@ Un client mort est retiré automatiquement sans impacter les autres.
 | `PATCH` | `/api/sessions/{id}` | Renommer ou marquer comme favori |
 | `DELETE` | `/api/sessions/{id}` | Supprimer une session |
 | `GET` | `/api/sessions/{id}/packets` | Paquets décodés pour replay (`?limit=360000`) |
+| `GET` | `/api/sessions/{id}/export` | Export CSV de toute la télémétrie de la session (téléchargement, 360 000 lignes max) |
 
 ---
 
@@ -189,7 +190,7 @@ sessions (
 telemetry (
   session_id INTEGER REFERENCES sessions(id) ON DELETE CASCADE,
   t_ms INTEGER,         -- timestamp UDP (jeu)
-  payload BLOB          -- paquet brut 324 octets
+  payload BLOB          -- paquet brut tel que reçu (≥ 323 octets)
   INDEX (session_id, t_ms)
 )
 
@@ -447,7 +448,7 @@ python -m tools.fake_transmitter --hz 60 --duration 60
 python -m tools.fake_transmitter --host 192.168.1.10 --port 5300
 ```
 
-Le transmetteur simule : accélérations, freinages, changements de rapport, variation de régime, températures pneus, glissades TC/ABS, yaw ESP, impacts à t%60=15 s (8 m/s) et t%60=45 s (35 m/s).
+Le transmetteur simule des tours complets (≈ 20 à 21,5 s, compteur de tours, dernier et meilleur tour cohérents) et : accélérations, freinages, changements de rapport, variation de régime, températures pneus, glissades TC/ABS, yaw ESP, impacts à t%60=15 s (8 m/s) et t%60=45 s (35 m/s).
 
 ### Logs serveur
 Le serveur loggue à la console. Niveaux utiles :

@@ -8,7 +8,7 @@ Tableau de bord de télémétrie **temps réel** pour **Forza Horizon 6**, avec 
 Un projet **OverFlow92**.
 
 ![Widgets](https://img.shields.io/badge/widgets-17-7EE06A?labelColor=14281A)
-![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-7EE06A?labelColor=14281A)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-7EE06A?labelColor=14281A)
 ![Windows](https://img.shields.io/badge/OS-Windows-7EE06A?labelColor=14281A)
 ![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-7EE06A?labelColor=14281A)
 
@@ -36,7 +36,7 @@ Un projet **OverFlow92**.
 ## Prérequis
 
 - **Windows 10 / 11** (64 bits)
-- **Python 3.10 ou supérieur**
+- **Python 3.11 ou supérieur**
   → Télécharger sur [python.org](https://www.python.org/downloads/)
   → **Cocher "Add Python to PATH"** lors de l'installation
 - Connexion Internet pour la première installation (téléchargement des dépendances)
@@ -100,6 +100,7 @@ Dans le jeu, allez dans :
 - Liste de toutes les sessions enregistrées
 - Meilleur tour, durée, nombre de paquets
 - Renommer, supprimer, ouvrir en replay
+- Export CSV de la télémétrie d'une session (`/api/sessions/<N>/export`)
 
 ### Replay
 `http://localhost:8000/replay.html?id=<N>`
@@ -161,7 +162,7 @@ fh6-telemetry/
 ├── backend/
 │   ├── main.py              ← Point d'entrée FastAPI
 │   ├── config.py            ← Ports, paramètres
-│   ├── packet_format.py     ← Format paquet FH6 (324 octets)
+│   ├── packet_format.py     ← Format paquet FH6 (323 octets décodés)
 │   ├── packet_parser.py     ← Décodage struct UDP
 │   ├── buffer.py            ← Buffer circulaire 30 s
 │   ├── udp_listener.py      ← Réception UDP asyncio
@@ -224,7 +225,7 @@ Pour les développeurs : architecture, ajout de widgets, référence du payload 
 
 ## Format du paquet FH6
 
-324 octets, little-endian. Compatible avec la structure Forza Motorsport 7 / Horizon 5,
+Structure décodée : **323 octets**, little-endian ; les paquets de 324 octets (ou plus) sont acceptés, les octets en trop sont ignorés. Compatible avec la structure Forza Motorsport 7 / Horizon 5,
 avec 3 champs supplémentaires FH6 insérés à l'offset 232 :
 
 | Champ | Offset | Type | Description |
@@ -235,7 +236,7 @@ avec 3 champs supplémentaires FH6 insérés à l'offset 232 :
 
 Offsets clés confirmés : `speed` @ 256, `throttle` @ 315, `gear` @ 319.
 
-> **À vérifier :** la documentation indique 324 octets, alors que la structure décodée par `backend/packet_format.py` fait **323 octets** (dernier champ à l'offset 322). Le décodage fonctionne avec le faux émetteur ; l'écart n'a pas pu être confronté au jeu réel.
+> **Ce qui est vérifié :** la structure décodée par `backend/packet_format.py` fait 323 octets (dernier champ à l'offset 322) ; le parseur accepte tout paquet de 323 octets ou plus (tests pour 323 et 324 octets) et refuse les paquets plus courts. La taille exacte des paquets envoyés par le jeu n'a pas pu être confrontée au jeu réel.
 
 ---
 

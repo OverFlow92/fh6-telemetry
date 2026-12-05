@@ -26,18 +26,18 @@ if errorlevel 1 (
 for /f "tokens=2" %%v in ('python --version 2^>^&1') do set PY_VER=%%v
 echo  Python detecte : %PY_VER%
 
-:: Verifier version minimale (3.10+)
+:: Verifier version minimale (3.11+)
 for /f "tokens=1,2 delims=." %%a in ("%PY_VER%") do (
     set PY_MAJOR=%%a
     set PY_MINOR=%%b
 )
 if %PY_MAJOR% LSS 3 (
-    echo  [ERREUR] Python 3.10 minimum requis (detecte : %PY_VER%)
+    echo  [ERREUR] Python 3.11 minimum requis (detecte : %PY_VER%)
     pause
     exit /b 1
 )
-if %PY_MAJOR% EQU 3 if %PY_MINOR% LSS 10 (
-    echo  [ERREUR] Python 3.10 minimum requis (detecte : %PY_VER%)
+if %PY_MAJOR% EQU 3 if %PY_MINOR% LSS 11 (
+    echo  [ERREUR] Python 3.11 minimum requis (detecte : %PY_VER%)
     pause
     exit /b 1
 )

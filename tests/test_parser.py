@@ -71,6 +71,17 @@ def test_parse_extra_byte_ignored():
     assert pkt.is_race_on == 1
 
 
+def test_parse_323_and_324_bytes():
+    """La structure décodée fait 323 octets ; un paquet de 324 octets est accepté (octet final ignoré)."""
+    base = _make_packet(is_race_on=1, gear=4, steer=-20)
+    assert len(base) == 323
+    for data in (base, base + bytes([0]), base + bytes([255])):
+        pkt = parse(data)
+        assert pkt is not None
+        assert (pkt.is_race_on, pkt.gear, pkt.steer) == (1, 4, -20)
+    assert parse(base[:-1]) is None  # 322 octets : trop court
+
+
 def test_fh6_specific_fields():
     data = _make_packet(car_group=3, smashable_vel_diff=1.5, smashable_mass=1200.0)
     pkt = parse(data)

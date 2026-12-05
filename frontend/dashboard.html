@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>FH6 Telemetry — Dashboard</title>
+<link rel="stylesheet" href="/shared/styles.css">
+</head>
+<body data-theme="sober">
+
+<header class="topbar">
+  <h1>FH6 TELEMETRY</h1>
+  <div class="status">
+    <div id="status-dot" class="dot"></div>
+    <span id="status-text">Connexion…</span>
+    <span id="status-pps" style="margin-left:8px; color: var(--text-muted);"></span>
+  </div>
+
+  <div class="spacer"></div>
+
+  <label for="layout-select">Preset</label>
+  <select id="layout-select"></select>
+
+  <label for="theme-select">Thème</label>
+  <select id="theme-select"></select>
+
+  <button id="btn-edit" class="btn-topbar" style="display:none" title="Mode édition">✏ Éditer</button>
+  <button id="btn-add-widget" class="btn-topbar" style="display:none" title="Ajouter un widget">＋ Widget</button>
+
+  <button id="btn-fullscreen" class="btn-topbar" title="Plein écran">⛶</button>
+  <a href="/mobile.html"   style="color: var(--text-dim); font-size:0.78rem; text-decoration:none; margin-left:6px;" title="Vue mobile">📱 Mobile</a>
+  <a href="/analysis.html" style="color: var(--text-dim); font-size:0.78rem; text-decoration:none; margin-left:8px;">Analyse</a>
+  <a href="/sessions.html" style="color: var(--text-dim); font-size:0.78rem; text-decoration:none; margin-left:8px;">Sessions →</a>
+</header>
+
+<main class="dashboard" id="grid"></main>
+
+<div id="no-data" class="no-data" style="position:fixed; inset:50px 0 0 0;">
+  EN ATTENTE DE DONNÉES — Lance FH6 (Data Out: 127.0.0.1:5300) ou le fake transmitter.
+</div>
+
+<!-- Widget picker modal -->
+<div id="picker-backdrop" class="picker-backdrop" style="display:none">
+  <div class="picker-modal">
+    <h2>Ajouter un widget</h2>
+    <div id="picker-list" class="picker-list"></div>
+    <div class="picker-footer">
+      <button class="picker-close" id="picker-close" type="button">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/dashboard.js"></script>
+</body>
+</html>

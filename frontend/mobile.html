@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>FH6 — Mobile</title>
+<style>
+  :root {
+    --bg:      #0a0a0f;
+    --bg2:     #13131f;
+    --border:  #1e1e30;
+    --text:    #e8e8f0;
+    --dim:     #6060a0;
+    --accent:  #00d4ff;
+    --warn:    #ffa040;
+    --danger:  #ff4040;
+    --good:    #00cc44;
+    --yellow:  #ffdd00;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Courier New', monospace; overflow: hidden; }
+
+  /* ── Topbar ─────────────────────────────────────────── */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 12px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    height: 36px;
+  }
+  .topbar h1 { font-size: 0.65rem; letter-spacing: 3px; color: var(--accent); }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--dim); flex-shrink: 0;
+  }
+  .dot.live { background: var(--good); box-shadow: 0 0 6px var(--good); }
+  .status { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--dim); }
+  .topbar a { color: var(--dim); font-size: 0.7rem; text-decoration: none; }
+
+  /* ── Layout principal ───────────────────────────────── */
+  .main {
+    display: flex; flex-direction: column;
+    height: calc(100% - 36px);
+    gap: 0;
+  }
+
+  /* ── Ligne 1 : RPM bar ─────────────────────────────── */
+  .rpm-row {
+    height: 10px;
+    background: var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .rpm-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width .05s;
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .rpm-fill.warn   { background: var(--warn);   box-shadow: 0 0 8px var(--warn); }
+  .rpm-fill.danger { background: var(--danger);  box-shadow: 0 0 8px var(--danger); }
+
+  /* ── Ligne 2 : Speed + Gear ────────────────────────── */
+  .speed-gear-row {
+    display: flex; align-items: stretch;
+    flex: 1;
+    min-height: 0;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .speed-block {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .speed-val {
+    font-size: clamp(3rem, 20vw, 7rem);
+    font-weight: 900;
+    line-height: 1;
+    color: var(--text);
+    letter-spacing: -2px;
+    font-variant-numeric: tabular-nums;
+    transition: color .15s;
+  }
+  .speed-unit {
+    font-size: 0.8rem;
+    color: var(--dim);
+    letter-spacing: 3px;
+    margin-top: 4px;
+  }
+
+  .gear-block {
+    width: clamp(60px, 20vw, 110px);
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: clamp(2.5rem, 14vw, 5.5rem);
+    font-weight: 900;
+    color: var(--accent);
+    flex-shrink: 0;
+    transition: color .1s;
+  }
+  .gear-block.neutral { color: var(--yellow); }
+  .gear-block.reverse { color: var(--warn); }
+
+  /* ── Ligne 3 : Inputs ──────────────────────────────── */
+  .inputs-row {
+    padding: 0 12px 8px;
+    display: flex; flex-direction: column; gap: 5px;
+    flex-shrink: 0;
+  }
+  .bar-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .bar-label {
+    font-size: 0.68rem; letter-spacing: 1px;
+    color: var(--dim); min-width: 28px;
+  }
+  .bar-track {
+    flex: 1; height: 12px;
+    background: var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; width: 0%;
+    border-radius: 6px;
+    transition: width .05s;
+  }
+  .bar-fill.throttle { background: var(--good); }
+  .bar-fill.brake    { background: var(--danger); }
+  .bar-fill.handbrake { background: var(--yellow); }
+  .bar-pct {
+    font-size: 0.68rem; min-width: 36px;
+    text-align: right; color: var(--dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Topbar btn ─────────────────────────────────────── */
+  .topbar-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--dim); font-size: 1rem; padding: 2px 6px;
+    border-radius: 4px; line-height: 1; transition: color .15s;
+  }
+  .topbar-btn:hover, .topbar-btn:active { color: var(--accent); }
+
+  /* ── Barre flottante (plein écran seulement) ─────────── */
+  #fs-bar {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: 34px;
+    background: rgba(10,10,15,.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    align-items: center; gap: 10px; padding: 0 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.65rem; letter-spacing: 1px;
+    transition: opacity .35s;
+  }
+  body.fs #fs-bar   { display: flex; }
+  #fs-bar.faded     { opacity: 0; pointer-events: none; }
+  .fs-title         { color: var(--accent); letter-spacing: 3px; font-size: 0.6rem; }
+  .fs-spacer        { flex: 1; }
+  .fs-dot           { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+  .fs-dot.live      { background: var(--good); box-shadow: 0 0 5px var(--good); }
+  .fs-status-txt    { color: var(--dim); }
+  #fs-bar a         { color: var(--dim); text-decoration: none; font-size: 0.68rem; }
+  #fs-bar a:hover   { color: var(--accent); }
+  .btn-exit-fs {
+    background: none; border: none; cursor: pointer;
+    color: var(--dim); font-size: 0.9rem; padding: 2px 6px;
+    border-radius: 4px; transition: color .15s;
+  }
+  .btn-exit-fs:hover { color: var(--danger); }
+
+  /* ── État plein écran ────────────────────────────────── */
+  body.fs .topbar { display: none; }
+  body.fs .main   { height: 100%; }
+
+  /* ── Ligne 4 : Lap info ────────────────────────────── */
+  .lap-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 12px 8px;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .lap-cell {
+    display: flex; flex-direction: column; align-items: center;
+    flex: 1;
+  }
+  .lap-cell-label {
+    font-size: 0.58rem; letter-spacing: 2px; color: var(--dim);
+  }
+  .lap-cell-value {
+    font-size: 0.9rem; font-weight: 700; color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <h1>FH6 TELEMETRY</h1>
+  <div class="status">
+    <div id="dot" class="dot"></div>
+    <span id="status-text">Connexion…</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
+    <a href="/dashboard.html" style="color:var(--dim);font-size:0.7rem;text-decoration:none;">↗ dashboard</a>
+    <button id="btn-fs" class="topbar-btn" title="Plein écran">⛶</button>
+  </div>
+</header>
+
+<!-- Barre flottante visible uniquement en plein écran -->
+<div id="fs-bar">
+  <span class="fs-title">FH6</span>
+  <div style="display:flex;align-items:center;gap:5px;">
+    <div class="fs-dot" id="fs-dot"></div>
+    <span class="fs-status-txt" id="fs-status-txt">…</span>
+  </div>
+  <div class="fs-spacer"></div>
+  <a href="/dashboard.html">↗ dashboard</a>
+  <button class="btn-exit-fs" id="btn-exit-fs" title="Quitter plein écran">✕</button>
+</div>
+
+<div class="main">
+
+  <!-- RPM bar -->
+  <div class="rpm-row">
+    <div class="rpm-fill" id="rpm-fill"></div>
+  </div>
+
+  <!-- Speed + Gear -->
+  <div class="speed-gear-row">
+    <div class="speed-block">
+      <div class="speed-val" id="speed">0</div>
+      <div class="speed-unit">KM/H</div>
+    </div>
+    <div class="gear-block" id="gear">N</div>
+  </div>
+
+  <!-- Inputs -->
+  <div class="inputs-row">
+    <div class="bar-row">
+      <span class="bar-label">GZ</span>
+      <div class="bar-track"><div class="bar-fill throttle" id="throttle-fill"></div></div>
+      <span class="bar-pct" id="throttle-pct">0%</span>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">FR</span>
+      <div class="bar-track"><div class="bar-fill brake" id="brake-fill"></div></div>
+      <span class="bar-pct" id="brake-pct">0%</span>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">HB</span>
+      <div class="bar-track"><div class="bar-fill handbrake" id="hb-fill"></div></div>
+      <span class="bar-pct" id="hb-pct">0%</span>
+    </div>
+  </div>
+
+  <!-- Lap times -->
+  <div class="lap-row">
+    <div class="lap-cell">
+      <span class="lap-cell-label">TOUR</span>
+      <span class="lap-cell-value" id="lap-no">—</span>
+    </div>
+    <div class="lap-cell">
+      <span class="lap-cell-label">EN COURS</span>
+      <span class="lap-cell-value" id="lap-cur">—:——.———</span>
+    </div>
+    <div class="lap-cell">
+      <span class="lap-cell-label">MEILLEUR</span>
+      <span class="lap-cell-value" id="lap-best">—:——.———</span>
+    </div>
+    <div class="lap-cell">
+      <span class="lap-cell-label">PRÉCÉDENT</span>
+      <span class="lap-cell-value" id="lap-last">—:——.———</span>
+    </div>
+  </div>
+
+</div>
+
+<script type="module" src="/mobile.js"></script>
+</body>
+</html>

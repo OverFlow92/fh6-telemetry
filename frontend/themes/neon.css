@@ -1,0 +1,20 @@
+/* Neon — vibrant magenta + cyan, glow heavy */
+:root {
+  --bg:           #050015;
+  --bg-elev:      #100828;
+  --bg-elev-2:   #1a0f3a;
+  --border:      #3d1f6a;
+  --text:        #f0e8ff;
+  --text-dim:    #a080d0;
+  --text-muted:  #6040a0;
+  --accent:      #ff00ff;
+  --accent-2:    #00ffff;
+  --good:        #00ff88;
+  --warn:        #ffaa00;
+  --danger:      #ff0066;
+}
+
+body { background: radial-gradient(circle at 50% 0%, #1a0f3a 0%, #050015 60%); }
+.widget { box-shadow: 0 0 14px rgba(255, 0, 255, 0.12); }
+.topbar h1 { text-shadow: 0 0 12px var(--accent); }
+.big-value { text-shadow: 0 0 14px currentColor; }

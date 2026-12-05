@@ -1,0 +1,439 @@
+/* ────────────────────────────────────────────────────────────────────
+   Base styles + CSS variables. Themes override the variables.
+   ──────────────────────────────────────────────────────────────────── */
+
+:root {
+  --bg:           #0a0a0f;
+  --bg-elev:     #13131f;
+  --bg-elev-2:   #1c1c2e;
+  --border:      #232340;
+  --text:        #e0e0e0;
+  --text-dim:    #8080a0;
+  --text-muted:  #5050a0;
+
+  --accent:      #00d4ff;
+  --accent-2:    #ffdd00;
+  --good:        #00ff88;
+  --warn:        #ffaa00;
+  --danger:      #ff3344;
+
+  --shadow-glow: 0 0 12px;
+
+  --font-mono:   'Courier New', 'Consolas', monospace;
+  --font-sans:   system-ui, -apple-system, sans-serif;
+
+  --radius:      8px;
+  --gap:         12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  overflow-x: hidden;
+}
+
+/* ────────── Top bar ────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.topbar h1 {
+  font-size: 0.95rem;
+  color: var(--accent);
+  letter-spacing: 3px;
+}
+
+.topbar .status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.topbar .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #444; transition: background 0.2s, box-shadow 0.2s;
+}
+.topbar .dot.live { background: var(--good); box-shadow: 0 0 6px var(--good); }
+.topbar .dot.dead { background: var(--danger); }
+
+.topbar .spacer { flex: 1; }
+
+.topbar select {
+  background: var(--bg-elev-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.topbar select:hover { border-color: var(--accent); }
+
+.topbar label {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* ────────── Dashboard grid ────────── */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-auto-rows: 90px;
+  gap: var(--gap);
+  padding: var(--gap);
+}
+
+/* ────────── Widget shell ────────── */
+.widget {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.widget-title {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.widget-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 0;
+}
+
+.widget-body.col { flex-direction: column; }
+.widget-body.start { align-items: flex-start; }
+
+.widget canvas { display: block; max-width: 100%; max-height: 100%; }
+
+/* ────────── Big numeric value (gear, speed, RPM) ────────── */
+.big-value {
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.big-value .unit {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  margin-left: 6px;
+}
+
+/* ────────── Bars (for inputs, suspension, fuel) ────────── */
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.bar-row .label {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  width: 60px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.bar-row .value {
+  font-size: 0.7rem;
+  color: var(--text);
+  width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  flex: 1;
+  height: 8px;
+  background: var(--bg-elev-2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar .fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.08s linear;
+}
+
+/* ────────── Hint when no packets yet ────────── */
+.no-data {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 20, 0.85);
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  z-index: 10;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.no-data.hidden { opacity: 0; }
+
+/* ────────── Responsive (mobile collapses to fewer columns) ────────── */
+@media (max-width: 900px) {
+  .dashboard {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  .dashboard {
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 80px;
+  }
+  .big-value {
+    font-size: clamp(1.6rem, 10vw, 4rem);
+  }
+}
+
+/* ────────── Mobile topbar ────────── */
+@media (max-width: 700px) {
+  .topbar {
+    gap: 8px;
+    padding: 8px 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .topbar::-webkit-scrollbar { display: none; }
+
+  /* Hide verbose labels, keep selects side-by-side */
+  .topbar label { display: none; }
+
+  .topbar h1 { font-size: 0.72rem; letter-spacing: 2px; flex-shrink: 0; }
+
+  .topbar select {
+    padding: 4px 6px;
+    font-size: 0.72rem;
+  }
+
+  /* Compact status */
+  .topbar .status { gap: 4px; }
+  #status-pps { display: none; }  /* hide pkt/s on mobile, keep dot+text */
+}
+
+/* ────────── Safe area (iPhone notch / home bar) ────────── */
+@supports (padding: env(safe-area-inset-left)) {
+  .topbar {
+    padding-left:  max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .dashboard {
+    padding-bottom: max(var(--gap), env(safe-area-inset-bottom));
+  }
+}
+
+/* ────────── Fullscreen button ────────── */
+#btn-fullscreen {
+  font-size: 1rem;
+  padding: 4px 8px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+/* When in fullscreen, topbar should stay visible */
+:fullscreen .topbar,
+:-webkit-full-screen .topbar { position: sticky; top: 0; z-index: 50; }
+
+/* Touch targets for handles — minimum 44 px on mobile */
+@media (hover: none) {
+  .drag-handle {
+    width: 36px; height: 36px;
+    font-size: 18px;
+    top: 2px; left: 2px;
+  }
+  .remove-btn {
+    width: 36px; height: 36px;
+    font-size: 16px;
+    top: 2px; right: 2px;
+  }
+  .resize-handle {
+    width: 44px; height: 44px;
+    font-size: 18px;
+  }
+}
+
+/* Prevent page scroll while finger is on a widget in edit mode */
+body[data-edit] .widget { touch-action: none; }
+
+/* ────────── Edit mode ────────── */
+
+/* Topbar buttons for edit / add-widget */
+.btn-topbar {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.btn-topbar:hover { color: var(--accent); border-color: var(--accent); }
+body[data-edit] #btn-edit { color: var(--accent-2); border-color: var(--accent-2); }
+
+/* Drag handle (top-left grip) */
+.drag-handle {
+  position: absolute;
+  top: 5px; left: 5px;
+  width: 20px; height: 20px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  color: var(--text-muted);
+  font-size: 14px;
+  z-index: 20;
+  user-select: none;
+  line-height: 1;
+  touch-action: none;   /* critical — prevents scroll hijacking on mobile */
+}
+body[data-edit] .drag-handle { display: flex; }
+.drag-handle:active { cursor: grabbing; }
+
+/* Remove button (top-right) */
+.remove-btn {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 20px; height: 20px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  z-index: 20;
+  border-radius: 3px;
+  transition: color 0.12s, background 0.12s;
+  line-height: 1;
+  padding: 0;
+}
+body[data-edit] .remove-btn { display: flex; }
+.remove-btn:hover { color: var(--danger); background: rgba(255,51,68,0.15); }
+
+/* Resize handle (bottom-right corner) */
+.resize-handle {
+  position: absolute;
+  bottom: 0; right: 0;
+  width: 22px; height: 22px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: se-resize;
+  color: var(--text-muted);
+  font-size: 11px;
+  z-index: 20;
+  user-select: none;
+  touch-action: none;   /* critical — prevents scroll hijacking on mobile */
+}
+body[data-edit] .resize-handle { display: flex; }
+.resize-handle:hover { color: var(--accent); }
+
+/* Visual feedback during DnD */
+.widget.drag-over  { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.widget.dragging   { opacity: 0.35; }
+
+/* Subtle "edit active" border on custom-preset widgets */
+body[data-edit] .widget {
+  border-color: color-mix(in srgb, var(--border) 60%, var(--accent-2) 40%);
+}
+
+/* ────────── Widget picker modal ────────── */
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.70);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.picker-modal {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  min-width: 340px;
+  max-width: 500px;
+  width: 90%;
+}
+.picker-modal h2 {
+  font-size: 0.82rem;
+  color: var(--accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.picker-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.picker-item {
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  cursor: pointer;
+  color: var(--text);
+  text-align: left;
+  transition: border-color 0.12s, color 0.12s;
+}
+.picker-item:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.picker-item:disabled {
+  color: var(--text-muted);
+  cursor: default;
+  opacity: 0.5;
+}
+.picker-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+.picker-close {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 18px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+}
+.picker-close:hover { border-color: var(--accent); color: var(--accent); }

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FH6 Telemetry — Analyse</title>
+<link rel="stylesheet" href="/shared/styles.css">
+<link id="theme-stylesheet" rel="stylesheet" href="/themes/sober.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; }
+
+  /* ── Sélecteurs ────────────────────────────────── */
+  .selectors {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 16px;
+    background: var(--bg-elev);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+  .sel-group {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 10px;
+    background: var(--bg-elev-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .sel-group label { color: var(--text-dim); font-size: 0.72rem; letter-spacing: 1px; white-space: nowrap; }
+  .sel-group select {
+    background: transparent; border: none;
+    color: var(--text); font-family: var(--font-mono); font-size: 0.8rem;
+    cursor: pointer; min-width: 140px;
+  }
+  .sel-group select:focus { outline: none; }
+  .vs-label { color: var(--text-dim); font-weight: 700; font-size: 0.9rem; }
+  .btn-compare {
+    background: var(--accent); color: #000;
+    border: none; border-radius: 5px;
+    padding: 6px 16px; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700;
+    cursor: pointer; transition: background .15s;
+  }
+  .btn-compare:hover { background: var(--accent-2, #ffdd00); }
+  .btn-compare:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Couleur A=bleu B=rouge */
+  .lbl-a { color: #00d4ff; font-weight: 700; }
+  .lbl-b { color: #ff4040; font-weight: 700; }
+
+  /* ── Contenu principal ─────────────────────────── */
+  .content {
+    flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 12px 16px;
+    min-height: 0;
+  }
+
+  /* ── Charts ────────────────────────────────────── */
+  .chart-card {
+    background: var(--bg-card, #16162a);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .chart-title {
+    padding: 6px 12px;
+    font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+  }
+  .chart-card canvas {
+    display: block;
+    width: 100%;
+    height: 160px;
+  }
+
+  /* ── Tableau comparatif ────────────────────────── */
+  .summary-card {
+    background: var(--bg-card, #16162a);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .summary-title {
+    padding: 6px 12px;
+    font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+  }
+  .summary-table {
+    width: 100%; border-collapse: collapse; font-size: 0.82rem;
+  }
+  .summary-table th, .summary-table td {
+    padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--border);
+  }
+  .summary-table th { color: var(--text-dim); font-weight: normal; font-size: 0.7rem; letter-spacing: 1px; }
+  .summary-table td:nth-child(n+2) { font-variant-numeric: tabular-nums; }
+  .summary-table tr:last-child td { border-bottom: none; }
+  .faster { color: #00cc44; }
+  .slower { color: #ff4040; }
+
+  /* ── Légende ────────────────────────────────────── */
+  .legend {
+    display: flex; gap: 16px; align-items: center;
+    padding: 4px 12px;
+    font-size: 0.75rem; color: var(--text-dim);
+  }
+  .legend-dot {
+    display: inline-block; width: 16px; height: 3px;
+    border-radius: 2px; vertical-align: middle; margin-right: 5px;
+  }
+
+  /* ── Empty state ─────────────────────────────────── */
+  .empty {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted, #5050a0); font-size: 0.9rem; text-align: center;
+    padding: 40px;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body data-theme="sober">
+
+<header class="topbar">
+  <h1>FH6 TELEMETRY</h1>
+  <span style="font-size:0.72rem; color:var(--text-muted); letter-spacing:2px;">ANALYSE</span>
+  <div class="spacer"></div>
+  <label for="theme-select">Thème</label>
+  <select id="theme-select"></select>
+  <a href="/sessions.html" style="color:var(--text-dim); font-size:0.78rem; text-decoration:none; margin-left:8px;">← sessions</a>
+  <a href="/dashboard.html" style="color:var(--text-dim); font-size:0.78rem; text-decoration:none; margin-left:8px;">dashboard →</a>
+</header>
+
+<div class="selectors">
+  <span class="lbl-a">A</span>
+  <div class="sel-group">
+    <label>SESSION</label>
+    <select id="sel-sess-a"><option value="">Chargement…</option></select>
+  </div>
+  <div class="sel-group">
+    <label>TOUR</label>
+    <select id="sel-lap-a"><option value="">—</option></select>
+  </div>
+
+  <span class="vs-label">vs</span>
+
+  <span class="lbl-b">B</span>
+  <div class="sel-group">
+    <label>SESSION</label>
+    <select id="sel-sess-b"><option value="">—</option></select>
+  </div>
+  <div class="sel-group">
+    <label>TOUR</label>
+    <select id="sel-lap-b"><option value="">—</option></select>
+  </div>
+
+  <button class="btn-compare" id="btn-compare" disabled>Comparer</button>
+</div>
+
+<div class="content" id="content">
+  <div class="empty" id="empty-state">
+    Sélectionne deux tours pour les comparer.<br>
+    Les traces de vitesse, gaz et frein seront superposées.
+  </div>
+</div>
+
+<script type="module" src="/analysis.js"></script>
+</body>
+</html>

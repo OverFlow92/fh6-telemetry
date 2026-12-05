@@ -1,0 +1,15 @@
+/* Sober — dark + cyan/yellow (default look) */
+:root {
+  --bg:           #0a0a0f;
+  --bg-elev:      #13131f;
+  --bg-elev-2:   #1c1c2e;
+  --border:      #232340;
+  --text:        #e0e0e0;
+  --text-dim:    #8080a0;
+  --text-muted:  #5050a0;
+  --accent:      #00d4ff;
+  --accent-2:    #ffdd00;
+  --good:        #00ff88;
+  --warn:        #ffaa00;
+  --danger:      #ff3344;
+}

@@ -1,0 +1,258 @@
+<p align="center">
+  <img src="docs/img/logo-256.png" alt="OverFlow92 – FH6 Télémétrie" width="128">
+</p>
+
+# FH6 Télémétrie
+
+Tableau de bord de télémétrie **temps réel** pour **Forza Horizon 6**, avec enregistrement des sessions et replay.
+Un projet **OverFlow92**.
+
+![Widgets](https://img.shields.io/badge/widgets-17-7EE06A?labelColor=14281A)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-7EE06A?labelColor=14281A)
+![Windows](https://img.shields.io/badge/OS-Windows-7EE06A?labelColor=14281A)
+![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-7EE06A?labelColor=14281A)
+
+<p align="center">
+  <img src="docs/img/dashboard.jpg" alt="Dashboard temps réel (disposition GT, thème Sober)" width="720">
+</p>
+
+> Captures prises avec le faux émetteur fourni (`FAKE_TRANSMITTER.bat`), sans le jeu.
+
+## Fonctionnalités
+
+- **Temps réel** : UDP 60 Hz → FastAPI → WebSocket → navigateur
+- **17 widgets**, **8 dispositions**, **4 thèmes**, éditeur glisser-déposer (3 dispositions personnalisables)
+- **Sessions enregistrées** (SQLite) et **replay** avec scrubber et vitesse ×0,5 à ×4
+- **Vue mobile** et **accès réseau local** (tablette, téléphone, second PC)
+- **Export CSV** d'une session, page d'analyse
+- Installation en Python (venv) ou **`.exe`** autonome (PyInstaller)
+
+| Sessions enregistrées | Replay |
+|---|---|
+| <img src="docs/img/sessions.jpg" alt="Liste des sessions" width="360"> | <img src="docs/img/replay.jpg" alt="Replay d'une session" width="360"> |
+
+---
+
+## Prérequis
+
+- **Windows 10 / 11** (64 bits)
+- **Python 3.10 ou supérieur**
+  → Télécharger sur [python.org](https://www.python.org/downloads/)
+  → **Cocher "Add Python to PATH"** lors de l'installation
+- Connexion Internet pour la première installation (téléchargement des dépendances)
+
+---
+
+## Installation (première fois)
+
+Double-cliquez sur **`INSTALL.bat`**.
+
+Le script :
+1. Vérifie que Python est installé
+2. Crée un environnement virtuel isolé (`.venv/`)
+3. Installe automatiquement `fastapi`, `uvicorn` et `pydantic`
+4. Crée le dossier `data/` pour la base de données
+
+> Si Windows affiche un avertissement SmartScreen ("application non reconnue"), cliquez **"Informations complémentaires" → "Exécuter quand même"**. Le script ne contient que des commandes pip standard.
+
+---
+
+## Démarrage
+
+1. Double-cliquez sur **`START.bat`**
+   - Une fenêtre UAC s'ouvre pour autoriser la gestion du pare-feu → cliquez **Oui**
+   - Le serveur démarre et écoute sur `http://localhost:8000`
+
+2. Double-cliquez sur **`OUVRIR_DASHBOARD.bat`**
+   - Ouvre automatiquement le dashboard et la liste des sessions dans votre navigateur
+
+---
+
+## Configuration dans Forza Horizon 6
+
+Dans le jeu, allez dans :
+**Paramètres → HUD et gameplay → Télémétrie de données**
+
+| Option | Valeur |
+|--------|--------|
+| Données actives | **ON** |
+| Adresse IP | `127.0.0.1` *(même PC que le jeu)* |
+| Port | `5300` |
+| Format | **Car Dash** |
+
+> **Jeu sur un autre PC ?** Remplacez `127.0.0.1` par l'adresse IP locale du PC qui fait tourner le serveur (ex. `192.168.1.42`). Voir section [Réseau local](#réseau-local) ci-dessous.
+
+---
+
+## Interface
+
+### Dashboard temps réel
+`http://localhost:8000/dashboard.html`
+
+- **17 widgets** au choix : compteur, tachymètre, rapport, entrées, chrono, G-mètre, températures pneus, suspension, boost/carburant, minimap, traces, puissance/couple, aides (ABS/TC/ESP/LC), dégâts, stress mécanique, shift-lights
+- **8 layouts** préconfigurés : GT, F1, Rally, Drag, Sprint, Endurance, Cockpit F1, Diagnostic
+- **4 thèmes** : Sober, Neon, Retro, F1
+- **3 layouts personnalisables** (Perso 1/2/3) — éditeur glisser-déposer
+
+### Sessions enregistrées
+`http://localhost:8000/sessions.html`
+
+- Liste de toutes les sessions enregistrées
+- Meilleur tour, durée, nombre de paquets
+- Renommer, supprimer, ouvrir en replay
+
+### Replay
+`http://localhost:8000/replay.html?id=<N>`
+
+- Lecture/pause, vitesse ×0.5 / ×1 / ×2 / ×4
+- Scrubber horodaté, avance rapide ±5 s / ±30 s
+- Même widgets et layouts que le dashboard temps réel
+
+---
+
+## Test sans le jeu (Fake Transmitter)
+
+Pour tester le dashboard sans lancer FH6 :
+
+1. Lancez d'abord **`START.bat`**
+2. Lancez **`FAKE_TRANSMITTER.bat`** et choisissez une durée
+
+Le transmetteur simule une session à 60 Hz avec accélérations, freinages, changements de rapport, impacts, glissades, etc.
+
+> **État des tests :** ce projet a été validé avec le faux émetteur (installation propre, serveur, dashboard temps réel, enregistrement et replay d'une session). Il n'a **pas** été revérifié avec le vrai jeu depuis la sortie de la version actuelle : le format du paquet Data Out a pu évoluer. Si le dashboard ne reçoit rien ou affiche des valeurs incohérentes, ouvrez une issue.
+
+---
+
+## Réseau local
+
+Si le jeu tourne sur un PC différent du serveur :
+
+1. Trouvez l'IP du PC serveur :
+   ```
+   ipconfig
+   ```
+   Notez l'adresse `IPv4` (ex. `192.168.1.42`)
+
+2. Dans FH6, utilisez cette IP comme adresse de sortie des données
+
+3. Le pare-feu est géré automatiquement par `START.bat` (port TCP 8000).
+   Pour le port UDP 5300 (réception télémétrie), ajoutez manuellement si besoin :
+   ```powershell
+   New-NetFirewallRule -DisplayName "FH6 Telemetry UDP" -Direction Inbound -Protocol UDP -LocalPort 5300 -Action Allow
+   ```
+
+4. Accédez au dashboard depuis n'importe quel appareil du réseau :
+   `http://192.168.1.42:8000/dashboard.html`
+
+---
+
+## Structure du projet
+
+```
+fh6-telemetry/
+│
+├── INSTALL.bat              ← Installation automatique
+├── START.bat                ← Lancer le serveur
+├── OUVRIR_DASHBOARD.bat     ← Ouvrir le navigateur
+├── FAKE_TRANSMITTER.bat     ← Tester sans le jeu
+├── requirements.txt         ← Dépendances Python
+├── launch_server.py         ← Lanceur (pare-feu + UAC)
+│
+├── backend/
+│   ├── main.py              ← Point d'entrée FastAPI
+│   ├── config.py            ← Ports, paramètres
+│   ├── packet_format.py     ← Format paquet FH6 (324 octets)
+│   ├── packet_parser.py     ← Décodage struct UDP
+│   ├── buffer.py            ← Buffer circulaire 30 s
+│   ├── udp_listener.py      ← Réception UDP asyncio
+│   ├── ws_server.py         ← Broadcast WebSocket 30 Hz
+│   ├── session_recorder.py  ← Enregistrement en base (async)
+│   ├── rest_api.py          ← API REST sessions/replay
+│   └── db.py                ← SQLite (sessions, tours, télémétrie)
+│
+├── frontend/
+│   ├── dashboard.html       ← Dashboard temps réel
+│   ├── sessions.html        ← Liste des sessions
+│   ├── replay.html          ← Replay d'une session
+│   ├── dashboard.js         ← Logique dashboard
+│   ├── replay.js            ← Logique replay
+│   ├── layouts.js           ← Définition des layouts
+│   ├── widgets/             ← 17 widgets (un fichier JS chacun)
+│   └── themes/              ← 4 fichiers CSS de thèmes
+│
+├── tools/
+│   └── fake_transmitter.py  ← Émetteur UDP de test
+│
+└── data/                    ← Base de données SQLite (créé auto)
+    └── telemetry.db
+```
+
+---
+
+## Dépannage
+
+**"Python n'est pas reconnu comme commande interne"**
+→ Réinstallez Python en cochant **"Add Python to PATH"**, puis redémarrez Windows.
+
+**"INSTALL.bat est bloqué par Windows SmartScreen"**
+→ Clic droit sur INSTALL.bat → Propriétés → cochez "Débloquer" → OK.
+
+**Le dashboard reste sur "Déconnecté" (pas de données)**
+- Vérifiez que le port dans FH6 est bien **5300** et l'IP **127.0.0.1**
+- Vérifiez que le serveur est bien démarré (fenêtre START.bat ouverte)
+- Vérifiez que le format des données est **"Car Dash"** (pas "Sled")
+
+**Le pare-feu Windows bloque le port 8000**
+→ START.bat gère cela automatiquement via UAC. Si le problème persiste :
+```
+netsh advfirewall firewall add rule name="FH6 Telemetry HTTP" dir=in action=allow protocol=tcp localport=8000
+```
+
+**Erreur à l'installation : "pip n'est pas reconnu"**
+→ Relancez INSTALL.bat. Si le problème persiste, exécutez :
+```
+python -m ensurepip --upgrade
+```
+
+---
+
+## Documentation technique
+
+Pour les développeurs : architecture, ajout de widgets, référence du payload WebSocket, schéma SQLite → **[CLAUDE.md](CLAUDE.md)**
+
+---
+
+## Format du paquet FH6
+
+324 octets, little-endian. Compatible avec la structure Forza Motorsport 7 / Horizon 5,
+avec 3 champs supplémentaires FH6 insérés à l'offset 232 :
+
+| Champ | Offset | Type | Description |
+|-------|--------|------|-------------|
+| `car_group` | 232 | int32 | Catégorie de voiture |
+| `smashable_vel_diff` | 236 | float | Intensité de collision (m/s) |
+| `smashable_mass` | 240 | float | Masse de collision |
+
+Offsets clés confirmés : `speed` @ 256, `throttle` @ 315, `gear` @ 319.
+
+> **À vérifier :** la documentation indique 324 octets, alors que la structure décodée par `backend/packet_format.py` fait **323 octets** (dernier champ à l'offset 322). Le décodage fonctionne avec le faux émetteur ; l'écart n'a pas pu être confronté au jeu réel.
+
+---
+
+## Licence
+
+FH6 Télémétrie est créé par **OverFlow92**, qui en garde la propriété. Il est diffusé sous licence **PolyForm Noncommercial 1.0.0** ([LICENSE.md](LICENSE.md)) :
+
+- **Autorisé** : utiliser, modifier et partager le projet gratuitement, pour un usage personnel, entre amis, en organisation, ou au sein d'une association.
+- **Interdit sans accord** : tout usage commercial (vente, intégration dans un produit ou un service payant…). Pour un usage commercial avec contrepartie, contactez l'auteur : [github.com/OverFlow92](https://github.com/OverFlow92).
+- **Obligatoire** : garder la mention de licence et le nom de l'auteur dans toute copie.
+
+## Soutenir
+
+Si le projet vous est utile : **[fr.tipeee.com/overflow92](https://fr.tipeee.com/overflow92)**
+
+## Crédits
+
+Conçu et développé par **OverFlow92**. Logo : kit OverFlow92 (déclinaison « fh6-telemetrie »).
+
+*FH6 Télémétrie est un projet de fan, non officiel. Il n'est ni affilié, ni approuvé, ni soutenu par Microsoft, Xbox Game Studios ou Playground Games. Forza Horizon® est une marque de Microsoft.*

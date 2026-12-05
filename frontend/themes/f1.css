@@ -1,0 +1,28 @@
+/* F1 — high-contrast red/white/black */
+:root {
+  --bg:           #050505;
+  --bg-elev:      #101010;
+  --bg-elev-2:   #1a1a1a;
+  --border:      #2e2e2e;
+  --text:        #ffffff;
+  --text-dim:    #bababa;
+  --text-muted:  #707070;
+  --accent:      #ff1801;
+  --accent-2:    #ffffff;
+  --good:        #00d05a;
+  --warn:        #ffcc00;
+  --danger:      #ff1801;
+
+  --font-mono:   'Helvetica Neue', Arial, sans-serif;
+  --radius:      4px;
+}
+
+body { background: #050505; }
+.topbar { border-bottom: 2px solid var(--accent); }
+.topbar h1 { font-weight: 900; letter-spacing: 4px; }
+.widget {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+}
+.widget-title { color: var(--accent); font-weight: 700; }
+.big-value { font-weight: 900; }

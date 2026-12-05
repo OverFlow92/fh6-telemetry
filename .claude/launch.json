@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"fh6-telemetry","runtimeExecutable":"python","runtimeArgs":["-m","uvicorn","backend.main:app","--host","0.0.0.0","--port","8000"],"port":8000}]}

@@ -1,0 +1,41 @@
+# Environnement virtuel Python
+.venv/
+venv/
+env/
+
+# Base de donnees et donnees utilisateur
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+
+# Packaging / distribution
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Editeurs et OS
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Variables d'environnement locales
+.env
+.env.local

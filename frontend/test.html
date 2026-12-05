@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FH6 Telemetry — Debug</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0f; color: #e0e0e0; font-family: 'Courier New', monospace; padding: 16px; }
+  h1 { color: #00d4ff; margin-bottom: 16px; font-size: 1.2rem; letter-spacing: 2px; }
+
+  #status { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; font-size: 0.85rem; }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: #444; transition: background 0.3s; }
+  #dot.live { background: #00ff88; box-shadow: 0 0 8px #00ff88; }
+  #dot.dead { background: #ff3344; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+
+  .card {
+    background: #13131f;
+    border: 1px solid #1e1e30;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .card-label { font-size: 0.7rem; color: #6060a0; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .card-value { font-size: 1.8rem; font-weight: bold; color: #ffffff; line-height: 1; }
+  .card-unit { font-size: 0.75rem; color: #6060a0; margin-left: 4px; }
+
+  /* Bar widgets */
+  .bar-row { display: flex; flex-direction: column; gap: 4px; }
+  .bar-label { font-size: 0.65rem; color: #6060a0; display: flex; justify-content: space-between; }
+  .bar-bg { background: #1e1e30; border-radius: 3px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.08s; }
+  .bar-throttle .bar-fill { background: #00ff88; }
+  .bar-brake .bar-fill { background: #ff3344; }
+  .bar-clutch .bar-fill { background: #ffaa00; }
+
+  /* Tires */
+  .tires { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tire { background: #1e1e30; border-radius: 4px; padding: 6px; text-align: center; font-size: 0.8rem; }
+  .tire-label { font-size: 0.6rem; color: #6060a0; }
+
+  /* G meter */
+  #gmeter-canvas { display: block; margin: 0 auto; }
+
+  /* Suspension */
+  .susp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .susp-bar { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .susp-bar-bg { width: 16px; height: 60px; background: #1e1e30; border-radius: 8px; position: relative; overflow: hidden; }
+  .susp-bar-fill { position: absolute; bottom: 0; left: 0; right: 0; border-radius: 8px; transition: height 0.08s; }
+  .susp-label { font-size: 0.6rem; color: #6060a0; }
+
+  #raw { margin-top: 20px; background: #0d0d1a; border: 1px solid #1e1e30; border-radius: 6px; padding: 12px; font-size: 0.72rem; color: #8080b0; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<h1>FH6 TELEMETRY — DEBUG</h1>
+
+<div id="status">
+  <div id="dot"></div>
+  <span id="status-text">Connexion…</span>
+  <span id="pps" style="margin-left:auto; color:#444"></span>
+</div>
+
+<div class="grid">
+  <!-- Speed -->
+  <div class="card">
+    <div class="card-label">Vitesse</div>
+    <div><span class="card-value" id="speed">—</span><span class="card-unit">km/h</span></div>
+  </div>
+
+  <!-- RPM -->
+  <div class="card">
+    <div class="card-label">Régime</div>
+    <div><span class="card-value" id="rpm">—</span><span class="card-unit">rpm</span></div>
+    <div style="margin-top:8px; background:#1e1e30; border-radius:3px; height:6px; overflow:hidden;">
+      <div id="rpm-bar" style="height:100%; background:#00d4ff; border-radius:3px; width:0%; transition:width 0.08s;"></div>
+    </div>
+  </div>
+
+  <!-- Gear -->
+  <div class="card" style="display:flex; align-items:center; justify-content:center;">
+    <div>
+      <div class="card-label" style="text-align:center">Rapport</div>
+      <div class="card-value" id="gear" style="font-size:3.5rem; text-align:center; color:#ffdd00">—</div>
+    </div>
+  </div>
+
+  <!-- Inputs -->
+  <div class="card">
+    <div class="card-label">Inputs</div>
+    <div class="bar-row" style="margin-top:6px;">
+      <div class="bar-label"><span>Gaz</span><span id="throttle-val">0</span></div>
+      <div class="bar-bg bar-throttle"><div class="bar-fill" id="throttle-bar" style="width:0%"></div></div>
+      <div class="bar-label" style="margin-top:4px;"><span>Frein</span><span id="brake-val">0</span></div>
+      <div class="bar-bg bar-brake"><div class="bar-fill" id="brake-bar" style="width:0%"></div></div>
+      <div class="bar-label" style="margin-top:4px;"><span>Embrayage</span><span id="clutch-val">0</span></div>
+      <div class="bar-bg bar-clutch"><div class="bar-fill" id="clutch-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Lap -->
+  <div class="card">
+    <div class="card-label">Chrono</div>
+    <div class="card-value" id="lap-cur" style="font-size:1.4rem; color:#00ff88">—</div>
+    <div style="margin-top:6px; font-size:0.75rem; color:#6060a0;">
+      Meilleur: <span id="lap-best" style="color:#ffdd00">—</span><br>
+      Dernier: <span id="lap-last">—</span> &nbsp; Tour: <span id="lap-no">—</span>
+    </div>
+  </div>
+
+  <!-- G meter -->
+  <div class="card">
+    <div class="card-label">G-mètre</div>
+    <canvas id="gmeter-canvas" width="120" height="120"></canvas>
+  </div>
+
+  <!-- Tire temps -->
+  <div class="card">
+    <div class="card-label">Températures pneus (°C)</div>
+    <div class="tires" style="margin-top:6px;">
+      <div class="tire"><div class="tire-label">FL</div><span id="tt-fl">—</span></div>
+      <div class="tire"><div class="tire-label">FR</div><span id="tt-fr">—</span></div>
+      <div class="tire"><div class="tire-label">RL</div><span id="tt-rl">—</span></div>
+      <div class="tire"><div class="tire-label">RR</div><span id="tt-rr">—</span></div>
+    </div>
+  </div>
+
+  <!-- Suspension -->
+  <div class="card">
+    <div class="card-label">Débattement suspension</div>
+    <div class="susp-grid" style="margin-top:8px;">
+      <div class="susp-bar">
+        <div class="susp-bar-bg"><div class="susp-bar-fill" id="susp-fl" style="background:#00d4ff;height:50%"></div></div>
+        <div class="susp-label">FL</div>
+      </div>
+      <div class="susp-bar">
+        <div class="susp-bar-bg"><div class="susp-bar-fill" id="susp-fr" style="background:#00d4ff;height:50%"></div></div>
+        <div class="susp-label">FR</div>
+      </div>
+      <div class="susp-bar">
+        <div class="susp-bar-bg"><div class="susp-bar-fill" id="susp-rl" style="background:#00d4ff;height:50%"></div></div>
+        <div class="susp-label">RL</div>
+      </div>
+      <div class="susp-bar">
+        <div class="susp-bar-bg"><div class="susp-bar-fill" id="susp-rr" style="background:#00d4ff;height:50%"></div></div>
+        <div class="susp-label">RR</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boost / Fuel -->
+  <div class="card">
+    <div class="card-label">Boost / Carburant</div>
+    <div style="margin-top:6px; font-size:0.85rem;">
+      Boost: <span id="boost" style="color:#ff6600; font-weight:bold">—</span> psi<br>
+      Carbu: <span id="fuel" style="color:#00ff88; font-weight:bold">—</span> %
+    </div>
+  </div>
+</div>
+
+<div id="raw">En attente de données…</div>
+
+<script>
+const WS_URL = `ws://${location.host}/ws`;
+let ws, pktCount = 0, lastPpsTime = Date.now();
+
+const $ = id => document.getElementById(id);
+
+function fmt(t) {
+  if (t <= 0) return '—';
+  const m = Math.floor(t / 60), s = (t % 60).toFixed(3).padStart(6, '0');
+  return `${m}:${s}`;
+}
+
+function tempColor(t) {
+  if (t < 60) return '#6699ff';
+  if (t < 80) return '#00ff88';
+  if (t < 100) return '#ffdd00';
+  return '#ff3344';
+}
+
+// G-meter canvas
+const gCanvas = $('gmeter-canvas');
+const gCtx = gCanvas.getContext('2d');
+let gLat = 0, gLon = 0;
+
+function drawGMeter(lat, lon) {
+  const W = gCanvas.width, H = gCanvas.height;
+  const cx = W / 2, cy = H / 2, r = W / 2 - 4;
+  gCtx.clearRect(0, 0, W, H);
+
+  // Background circles
+  gCtx.strokeStyle = '#1e1e30';
+  gCtx.lineWidth = 1;
+  [1, 0.66, 0.33].forEach(f => {
+    gCtx.beginPath(); gCtx.arc(cx, cy, r * f, 0, Math.PI * 2); gCtx.stroke();
+  });
+  // Crosshairs
+  gCtx.beginPath(); gCtx.moveTo(cx - r, cy); gCtx.lineTo(cx + r, cy); gCtx.stroke();
+  gCtx.beginPath(); gCtx.moveTo(cx, cy - r); gCtx.lineTo(cx, cy + r); gCtx.stroke();
+
+  // G dot — lat = left/right, lon = front/back
+  const maxG = 2.0;
+  const dx = Math.max(-1, Math.min(1, lat / maxG)) * r;
+  const dy = Math.max(-1, Math.min(1, -lon / maxG)) * r;
+  gCtx.beginPath();
+  gCtx.arc(cx + dx, cy + dy, 5, 0, Math.PI * 2);
+  gCtx.fillStyle = '#00d4ff';
+  gCtx.fill();
+}
+drawGMeter(0, 0);
+
+function update(d) {
+  $('speed').textContent = d.speed_kmh.toFixed(0);
+  $('rpm').textContent = d.rpm.toFixed(0);
+  $('rpm-bar').style.width = (d.rpm / Math.max(d.rpm_max, 1) * 100).toFixed(1) + '%';
+
+  const gear = d.gear === 0 ? 'R' : d.gear === 1 ? 'N' : String(d.gear - 1);
+  $('gear').textContent = gear;
+
+  $('throttle-val').textContent = d.throttle;
+  $('throttle-bar').style.width = (d.throttle / 255 * 100).toFixed(1) + '%';
+  $('brake-val').textContent = d.brake;
+  $('brake-bar').style.width = (d.brake / 255 * 100).toFixed(1) + '%';
+  $('clutch-val').textContent = d.clutch;
+  $('clutch-bar').style.width = (d.clutch / 255 * 100).toFixed(1) + '%';
+
+  $('lap-cur').textContent = fmt(d.lap_cur);
+  $('lap-best').textContent = fmt(d.lap_best);
+  $('lap-last').textContent = fmt(d.lap_last);
+  $('lap-no').textContent = d.lap;
+
+  gLat = d.g_lat; gLon = d.g_lon;
+  drawGMeter(gLat, gLon);
+
+  ['fl','fr','rl','rr'].forEach((w, i) => {
+    const t = d.tire_temp[i];
+    const el = $('tt-' + w);
+    el.textContent = t.toFixed(1);
+    el.style.color = tempColor(t);
+  });
+
+  ['fl','fr','rl','rr'].forEach((w, i) => {
+    $('susp-' + w).style.height = (d.susp[i] * 100).toFixed(1) + '%';
+  });
+
+  $('boost').textContent = d.boost.toFixed(2);
+  $('fuel').textContent = (d.fuel * 100).toFixed(1);
+
+  // Raw dump (collapsed)
+  $('raw').textContent = JSON.stringify(d, null, 2);
+
+  pktCount++;
+}
+
+function connect() {
+  ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    $('dot').className = 'live';
+    $('status-text').textContent = 'Connecté';
+  };
+
+  ws.onmessage = e => {
+    try { update(JSON.parse(e.data)); } catch(ex) { console.error(ex); }
+  };
+
+  ws.onclose = () => {
+    $('dot').className = 'dead';
+    $('status-text').textContent = 'Déconnecté — reconnexion dans 2 s…';
+    setTimeout(connect, 2000);
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+// PPS counter
+setInterval(() => {
+  const now = Date.now();
+  const elapsed = (now - lastPpsTime) / 1000;
+  $('pps').textContent = (pktCount / elapsed).toFixed(0) + ' pkt/s';
+  pktCount = 0;
+  lastPpsTime = now;
+}, 1000);
+
+connect();
+</script>
+</body>
+</html>

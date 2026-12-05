@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FH6 Telemetry — Sessions</title>
+<link rel="stylesheet" href="/shared/styles.css">
+<link id="theme-stylesheet" rel="stylesheet" href="/themes/sober.css">
+<style>
+  main { padding: 20px 16px; max-width: 1200px; margin: 0 auto; }
+  h2 { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-dim); font-weight: normal; font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; }
+  tr:hover { background: rgba(0, 212, 255, 0.04); }
+  td.right { text-align: right; font-variant-numeric: tabular-nums; }
+  .label-edit { background: transparent; border: 1px dashed transparent; color: var(--text); font-family: inherit; font-size: inherit; padding: 2px 4px; border-radius: 3px; width: 220px; }
+  .label-edit:hover { border-color: var(--border); }
+  .label-edit:focus { border-color: var(--accent); outline: none; background: var(--bg-elev-2); }
+  .action {
+    background: transparent; border: 1px solid var(--border); color: var(--text-dim);
+    font-family: inherit; font-size: 0.75rem; padding: 4px 8px; border-radius: 4px;
+    cursor: pointer; margin-right: 4px; transition: all 0.15s;
+  }
+  .action:hover { color: var(--text); border-color: var(--accent); }
+  .action.danger:hover { color: var(--danger); border-color: var(--danger); }
+  .action.bookmark.on { color: var(--accent-2); border-color: var(--accent-2); }
+  .empty { padding: 50px; text-align: center; color: var(--text-muted); }
+  .play-link { color: var(--accent); text-decoration: none; font-weight: bold; }
+  .play-link:hover { text-shadow: 0 0 6px currentColor; }
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-size: 0.65rem;
+    margin-left: 4px;
+    background: var(--good);
+    color: #000;
+  }
+  .session-row.recording { background: rgba(0, 255, 136, 0.04); }
+</style>
+</head>
+<body data-theme="sober">
+
+<header class="topbar">
+  <h1>FH6 TELEMETRY</h1>
+  <div class="status">
+    <div id="status-dot" class="dot"></div>
+    <span id="status-text">…</span>
+  </div>
+  <div class="spacer"></div>
+  <a href="/analysis.html" style="color: var(--text-dim); font-size: 0.78rem; text-decoration: none; margin-right:10px;">Analyse →</a>
+  <a href="/dashboard.html" style="color: var(--text-dim); font-size: 0.78rem; text-decoration: none;">← dashboard</a>
+</header>
+
+<main>
+  <h2>SESSIONS ENREGISTRÉES</h2>
+  <div id="container"></div>
+</main>
+
+<script type="module">
+import { TelemetryClient } from '/shared/ws-client.js';
+
+function fmtDate(ms) {
+  const d = new Date(ms);
+  return d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' });
+}
+function fmtDuration(ms) {
+  if (!ms || ms <= 0) return '—';
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  return m > 0 ? `${m}m ${s % 60}s` : `${s}s`;
+}
+function fmtLap(ms) {
+  if (!ms || ms <= 0) return '—';
+  const total = ms / 1000;
+  const m = Math.floor(total / 60);
+  const sec = (total - m * 60).toFixed(3).padStart(6, '0');
+  return `${m}:${sec}`;
+}
+
+let currentRecordingId = null;
+
+async function fetchSessions() {
+  const r = await fetch('/api/sessions');
+  const j = await r.json();
+  return j.sessions;
+}
+
+async function patchSession(id, patch) {
+  await fetch(`/api/sessions/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+}
+
+async function deleteSession(id) {
+  const r = await fetch(`/api/sessions/${id}`, { method: 'DELETE' });
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    alert(`Impossible de supprimer: ${e.detail || r.statusText}`);
+    return false;
+  }
+  return true;
+}
+
+function row(s) {
+  const isRec = s.id === currentRecordingId;
+  const dur = isRec ? '(en cours)' : fmtDuration(s.duration_ms);
+  const best = fmtLap(s.best_lap_ms);
+  const pktCount = isRec ? '—' : (s.packet_count?.toLocaleString() || '0');
+  return `
+    <tr class="session-row ${isRec ? 'recording' : ''}" data-id="${s.id}">
+      <td>#${s.id}${isRec ? '<span class="badge">REC</span>' : ''}</td>
+      <td>${fmtDate(s.started_at)}</td>
+      <td><input class="label-edit" data-id="${s.id}" value="${s.label ?? ''}" placeholder="(sans nom)" /></td>
+      <td class="right">${dur}</td>
+      <td class="right">${pktCount}</td>
+      <td class="right">${s.lap_count}</td>
+      <td class="right">${best}</td>
+      <td>
+        ${isRec
+          ? '<span style="color: var(--text-dim); font-size: 0.75rem;">…</span>'
+          : `<a class="play-link" href="/replay.html?id=${s.id}">▶ replay</a>`}
+        ${isRec ? '' : `<a class="action" href="/api/sessions/${s.id}/export" download="session_${s.id}.csv" title="Exporter CSV">⬇ CSV</a>`}
+        <button class="action bookmark ${s.bookmarked ? 'on' : ''}" data-id="${s.id}" data-bookmark="${s.bookmarked}">★</button>
+        <button class="action danger" data-id="${s.id}" data-del="1">🗑</button>
+      </td>
+    </tr>
+  `;
+}
+
+function render(sessions) {
+  const c = document.getElementById('container');
+  if (sessions.length === 0) {
+    c.innerHTML = '<div class="empty">Aucune session encore. Lance FH6 ou le fake transmitter pour démarrer.</div>';
+    return;
+  }
+  c.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Début</th>
+          <th>Label</th>
+          <th class="right">Durée</th>
+          <th class="right">Paquets</th>
+          <th class="right">Tours</th>
+          <th class="right">Meilleur</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>${sessions.map(row).join('')}</tbody>
+    </table>
+  `;
+  wire(c);
+}
+
+function wire(c) {
+  c.querySelectorAll('.label-edit').forEach(el => {
+    el.addEventListener('blur', async () => {
+      await patchSession(el.dataset.id, { label: el.value });
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+  });
+  c.querySelectorAll('[data-bookmark]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const on = btn.dataset.bookmark !== '1';
+      await patchSession(btn.dataset.id, { bookmarked: on });
+      await reload();
+    });
+  });
+  c.querySelectorAll('[data-del]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm(`Supprimer la session #${btn.dataset.id} ?`)) return;
+      if (await deleteSession(btn.dataset.id)) await reload();
+    });
+  });
+}
+
+async function reload() {
+  const s = await fetchSessions();
+  render(s);
+}
+
+async function pollStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const j = await r.json();
+    currentRecordingId = j.recording ? j.current_session_id : null;
+    const dot = document.getElementById('status-dot');
+    const txt = document.getElementById('status-text');
+    if (j.recording) { dot.className = 'dot live'; txt.textContent = `Enreg. session #${j.current_session_id}`; }
+    else if (j.connected) { dot.className = 'dot live'; txt.textContent = 'En direct (non enregistré)'; }
+    else { dot.className = 'dot dead'; txt.textContent = 'Aucune donnée'; }
+  } catch (e) { /* ignore */ }
+}
+
+await reload();
+await pollStatus();
+setInterval(async () => { await reload(); await pollStatus(); }, 3000);
+</script>
+</body>
+</html>

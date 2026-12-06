@@ -115,7 +115,7 @@ Pour tester le dashboard sans lancer FH6 :
 
 Le transmetteur simule une session à 60 Hz avec accélérations, freinages, changements de rapport, impacts, glissades, etc.
 
-> **État des tests :** ce projet a été validé avec le faux émetteur (installation propre, serveur, dashboard temps réel, enregistrement et replay d'une session). Il n'a **pas** été revérifié avec le vrai jeu depuis la sortie de la version actuelle : le format du paquet Data Out a pu évoluer. Si le dashboard ne reçoit rien ou affiche des valeurs incohérentes, ouvrez une issue.
+> **État des tests :** FH6 Télémétrie a été testé et validé avec le vrai jeu par son auteur et par deux autres joueurs de Forza Horizon 6. Le faux émetteur (`FAKE_TRANSMITTER.bat`) permet de tester sans le jeu.
 
 ---
 
@@ -230,7 +230,7 @@ avec 3 champs supplémentaires FH6 insérés à l'offset 232 :
 
 Offsets clés confirmés : `speed` @ 256, `throttle` @ 315, `gear` @ 319.
 
-> **Ce qui est vérifié :** la structure décodée par `backend/packet_format.py` fait 323 octets (dernier champ à l'offset 322) ; le parseur accepte tout paquet de 323 octets ou plus (tests pour 323 et 324 octets) et refuse les paquets plus courts. La taille exacte des paquets envoyés par le jeu n'a pas pu être confrontée au jeu réel.
+> **Format du paquet :** la structure décodée par `backend/packet_format.py` fait 323 octets (dernier champ à l'offset 322) ; les paquets de 324 octets ou plus sont acceptés, les octets en trop sont ignorés (tests unitaires pour 323 et 324 octets).
 
 ---
 

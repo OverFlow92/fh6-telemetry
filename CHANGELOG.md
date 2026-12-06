@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.0.2] - à publier
+
+Polish visuel : raccord avec la charte OverFlow92 (accent FH6 « vert piste »).
+
+### Ajouts
+- **Thème « OverFlow92 »**, par défaut pour les nouveaux utilisateurs (un thème déjà choisi est conservé ; Sober, Neon, Retro et F1 restent disponibles) : palette nuit / holo / or / vert piste, cartes à coin coupé, cadre holo discret, polices **Exo 2** (titres) et **Share Tech Mono** (données), embarquées (licence OFL, fonctionne hors ligne).
+- Logo OverFlow92 (déclinaison fh6-telemetrie) dans l'en-tête de toutes les pages, icône de l'exécutable et de sa fenêtre.
+- Lisibilité en course : chiffres plus gros et proportionnels à la taille de la carte, contraste mesuré (toutes les couleurs de texte ≥ 4,5:1, WCAG AA), rouge réservé aux alertes et au point « En direct ».
+- Pages sessions, replay, analyse et mobile, et fenêtre de l'exécutable au même style ; elles suivent le thème choisi.
+- Le point de statut passe en or avec « DÉMO » (au lieu d'un texte long qui cassait l'en-tête) ; la page sessions et la vue mobile indiquent aussi la démo.
+- Tests de cohérence du frontend (`tests/test_theme.py`).
+
+### Notes
+- Après une mise à jour depuis la v1.0.0, un rechargement forcé du navigateur (Ctrl+F5) peut être nécessaire une fois, si d'anciens fichiers sont restés en cache.
+
 ## [1.0.1] - 2026-12-06
 
 ### Ajouts

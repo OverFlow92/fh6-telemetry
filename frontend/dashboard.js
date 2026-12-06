@@ -1,5 +1,5 @@
 import { TelemetryClient } from './shared/ws-client.js';
-import { LAYOUTS, THEMES } from './layouts.js';
+import { LAYOUTS, THEMES, THEME_LABELS, DEFAULT_THEME } from './layouts.js';
 
 import { Speedometer }   from './widgets/speedometer.js';
 import { Tachometer }    from './widgets/tachometer.js';
@@ -170,9 +170,9 @@ class Dashboard {
   _loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return { layout: 'gt', theme: 'sober', ...JSON.parse(raw) };
+      if (raw) return { layout: 'gt', theme: DEFAULT_THEME, ...JSON.parse(raw) };
     } catch (_) {}
-    return { layout: 'gt', theme: 'sober' };
+    return { layout: 'gt', theme: DEFAULT_THEME };
   }
   _saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); }
 
@@ -203,7 +203,7 @@ class Dashboard {
     for (const t of THEMES) {
       const opt = document.createElement('option');
       opt.value = t;
-      opt.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+      opt.textContent = THEME_LABELS[t] ?? t;
       if (t === this.state.theme) opt.selected = true;
       themeSel.appendChild(opt);
     }
@@ -462,8 +462,8 @@ class Dashboard {
     const text  = document.getElementById('status-text');
     const ppsEl = document.getElementById('status-pps');
     if (connected) {
-      dot.className    = 'dot live';
-      text.textContent = demo ? 'DÉMO (données simulées)' : 'En direct';
+      dot.className    = demo ? 'dot demo' : 'dot live';
+      text.textContent = demo ? 'DÉMO' : 'En direct';
       ppsEl.textContent = `${pps} pkt/s`;
     } else {
       dot.className    = 'dot dead';

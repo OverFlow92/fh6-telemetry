@@ -79,13 +79,13 @@ function update(d) {
   lapLastEl.textContent = fmtLap(d.lap_last);
 }
 
-function onStatus({ connected }) {
-  const label = connected ? 'En direct' : 'En attente…';
-  const dotClass = connected ? 'dot live' : 'dot';
+function onStatus({ connected, demo }) {
+  const label = connected ? (demo ? 'DÉMO' : 'En direct') : 'En attente…';
+  const dotClass = connected ? (demo ? 'dot demo' : 'dot live') : 'dot';
 
   dot.className         = dotClass;
   statusText.textContent = label;
-  fsDot.className       = connected ? 'fs-dot live' : 'fs-dot';
+  fsDot.className       = connected ? (demo ? 'fs-dot demo' : 'fs-dot live') : 'fs-dot';
   fsStatusTxt.textContent = label;
 
   if (!connected) {

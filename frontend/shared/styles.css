@@ -1,3 +1,5 @@
+@import url('/shared/fonts.css');
+
 /* ────────────────────────────────────────────────────────────────────
    Base styles + CSS variables. Themes override the variables.
    ──────────────────────────────────────────────────────────────────── */
@@ -67,8 +69,19 @@ body {
   width: 8px; height: 8px; border-radius: 50%;
   background: #444; transition: background 0.2s, box-shadow 0.2s;
 }
-.topbar .dot.live { background: var(--good); box-shadow: 0 0 6px var(--good); }
+.topbar .dot.live { background: var(--live, var(--good)); box-shadow: 0 0 6px var(--live, var(--good)); }
+.topbar .dot.demo { background: var(--accent-2); box-shadow: 0 0 6px var(--accent-2); }
 .topbar .dot.dead { background: var(--danger); }
+
+/* Logo OverFlow92 (déclinaison fh6-telemetrie) devant le titre */
+.topbar h1::before {
+  content: '';
+  display: inline-block;
+  width: 26px; height: 26px;
+  margin-right: 10px;
+  vertical-align: middle;
+  background: url('/assets/logo.svg') center / contain no-repeat;
+}
 
 .topbar .spacer { flex: 1; }
 

@@ -1,0 +1,119 @@
+/* OverFlow92 — charte OverFlow92, accent FH6 « vert piste » (thème par défaut)
+   Nuit #04101C · holo #4CC9FF · or #F5B53C · vert piste #7EE06A.
+   Le rouge #FF3B4E est réservé aux alertes et au point « En direct ».
+   Polices : Exo 2 (titres, capitales) + Share Tech Mono (données). */
+:root {
+  --bg:           #04101C;
+  --bg-elev:      #0A1C2E;
+  --bg-elev-2:    #112A42;
+  --bg-card:      #0A1C2E;
+  --border:       #17405F;
+  --border-strong:#2A6A94;
+  --text:         #EAF6FF;
+  --text-dim:     #9CBCD2;
+  --text-muted:   #6F94AE;
+
+  --accent:       #4CC9FF;   /* holo */
+  --accent-2:     #F5B53C;   /* or */
+  --good:         #7EE06A;   /* vert piste (accent FH6) */
+  --warn:         #F5B53C;
+  --danger:       #FF3B4E;   /* alertes */
+  --live:         #FF3B4E;   /* « En direct » */
+
+  --font-mono:    'Share Tech Mono', Consolas, 'Courier New', monospace;
+  --font-title:   'Exo 2', 'Segoe UI', system-ui, sans-serif;
+
+  --radius:       0px;
+  --cut:          14px;      /* coin coupé des cartes */
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -15%, #0C2B47 0%, rgba(4,16,28,0) 60%),
+    var(--bg);
+  background-attachment: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ────────── En-tête ────────── */
+.topbar {
+  background: linear-gradient(180deg, #0B2036 0%, #07182A 100%);
+  border-bottom: 1px solid var(--border-strong);
+  box-shadow: 0 1px 0 rgba(76, 201, 255, 0.18);
+}
+.topbar h1 {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 1.02rem;
+  letter-spacing: 0.2em;
+  color: var(--text);
+}
+.topbar label,
+.topbar .status { font-family: var(--font-title); letter-spacing: 0.12em; }
+.topbar select,
+.btn-topbar {
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  background: var(--bg-elev-2);
+  font-family: var(--font-mono);
+}
+.topbar a { font-family: var(--font-title); letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* ────────── Cartes : coin coupé + cadre holo discret ────────── */
+.widget {
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  background: linear-gradient(180deg, var(--bg-elev) 0%, #08182A 100%);
+  box-shadow: inset 0 0 28px rgba(76, 201, 255, 0.045);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+.widget::after {            /* la diagonale du coin coupé reçoit son trait holo */
+  content: '';
+  position: absolute;
+  right: 0; bottom: 0;
+  width: var(--cut); height: var(--cut);
+  pointer-events: none;
+  background: linear-gradient(to bottom right,
+    transparent calc(50% - 0.75px),
+    var(--border-strong) calc(50% - 0.75px),
+    var(--border-strong) calc(50% + 0.75px),
+    transparent calc(50% + 0.75px));
+}
+.widget-title {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  color: var(--text-dim);
+}
+.widget-title::before {     /* petit repère vert piste */
+  content: '';
+  display: inline-block;
+  width: 6px; height: 6px;
+  margin-right: 8px;
+  background: var(--good);
+  vertical-align: 1px;
+}
+
+/* ────────── Lisibilité en course : gros chiffres, bon contraste ────────── */
+.widget { container-type: size; }          /* taille des chiffres = proportionnelle à la carte */
+.widget .big-value {
+  font-family: var(--font-mono);
+  font-size: clamp(1.7rem, 13cqmin, 3.9rem) !important;
+  color: var(--text);
+  text-shadow: 0 0 16px rgba(76, 201, 255, 0.35);
+}
+.widget .big-value .unit {
+  font-family: var(--font-title);
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+}
+.gear-display { text-shadow: 0 0 22px rgba(245, 181, 60, 0.55) !important; }
+
+/* ────────── Pages sessions / analyse / replay ────────── */
+tr:hover { background: rgba(76, 201, 255, 0.06) !important; }
+th { font-family: var(--font-title); letter-spacing: 0.14em !important; }
+.action, .label-edit { border-radius: 0 !important; }
+.badge { border-radius: 0 !important; }
+.play-link { font-family: var(--font-title); letter-spacing: 0.08em; }

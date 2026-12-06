@@ -23,6 +23,7 @@ def status():
         "buffer_len": len(buffer),
         "recording": recorder.session_id is not None,
         "current_session_id": recorder.session_id,
+        "demo": buffer.is_demo(),
     }
     if pkt is None:
         return base

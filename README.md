@@ -13,7 +13,7 @@ Un projet **OverFlow92**.
 ![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-7EE06A?labelColor=14281A)
 
 <p align="center">
-  <img src="docs/img/dashboard.jpg" alt="Dashboard temps réel (disposition GT, thème Sober)" width="720">
+  <img src="docs/img/dashboard.jpg" alt="Dashboard temps réel (disposition GT, thème OverFlow92, mode démo)" width="720">
 </p>
 
 > Captures prises avec le faux émetteur fourni (`FAKE_TRANSMITTER.bat`), sans le jeu.
@@ -21,7 +21,7 @@ Un projet **OverFlow92**.
 ## Fonctionnalités
 
 - **Temps réel** : UDP 60 Hz → FastAPI → WebSocket → navigateur
-- **17 widgets**, **8 dispositions**, **4 thèmes**, éditeur glisser-déposer (3 dispositions personnalisables)
+- **17 widgets**, **8 dispositions**, **5 thèmes** (dont le thème **OverFlow92**, par défaut), éditeur glisser-déposer (3 dispositions personnalisables)
 - **Sessions enregistrées** (SQLite) et **replay** avec scrubber et vitesse ×0,5 à ×4
 - **Vue mobile** et **accès réseau local** (tablette, téléphone, second PC)
 - **Mode démo** intégré à l'exécutable : régler le dashboard avant de jouer, sans lancer le jeu
@@ -31,6 +31,10 @@ Un projet **OverFlow92**.
 | Sessions enregistrées | Replay |
 |---|---|
 | <img src="docs/img/sessions.jpg" alt="Liste des sessions" width="360"> | <img src="docs/img/replay.jpg" alt="Replay d'une session" width="360"> |
+
+| Vue mobile (téléphone, tablette) | Fenêtre de l'exécutable |
+|---|---|
+| <img src="docs/img/mobile.jpg" alt="Vue mobile" width="360"> | <img src="docs/img/fenetre-exe.png" alt="Fenêtre de FH6Telemetry.exe" width="360"> |
 
 ---
 
@@ -74,7 +78,7 @@ Dans le jeu, allez dans :
 
 - **17 widgets** au choix : compteur, tachymètre, rapport, entrées, chrono, G-mètre, températures pneus, suspension, boost/carburant, minimap, traces, puissance/couple, aides (ABS/TC/ESP/LC), dégâts, stress mécanique, shift-lights
 - **8 layouts** préconfigurés : GT, F1, Rally, Drag, Sprint, Endurance, Cockpit F1, Diagnostic
-- **4 thèmes** : Sober, Neon, Retro, F1
+- **5 thèmes** : **OverFlow92** (par défaut : charte OverFlow92, accent vert piste, polices Exo 2 et Share Tech Mono), Sober, Neon, Retro, F1. Un thème déjà choisi est conservé après une mise à jour.
 - **3 layouts personnalisables** (Perso 1/2/3) — éditeur glisser-déposer
 
 ### Sessions enregistrées
@@ -184,7 +188,9 @@ fh6-telemetry/
 │   ├── replay.js            ← Logique replay
 │   ├── layouts.js           ← Définition des layouts
 │   ├── widgets/             ← 17 widgets (un fichier JS chacun)
-│   └── themes/              ← 4 fichiers CSS de thèmes
+│   ├── themes/              ← 5 fichiers CSS de thèmes
+│   ├── fonts/               ← Exo 2 et Share Tech Mono (licence OFL, embarquées)
+│   └── assets/              ← logo OverFlow92, icône de l'exécutable
 │
 ├── tools/
 │   └── fake_transmitter.py  ← Émetteur UDP de test

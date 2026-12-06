@@ -1,4 +1,4 @@
-import { LAYOUTS, THEMES } from './layouts.js';
+import { LAYOUTS, THEMES, THEME_LABELS, DEFAULT_THEME } from './layouts.js';
 import { Speedometer } from './widgets/speedometer.js';
 import { Tachometer } from './widgets/tachometer.js';
 import { GearIndicator } from './widgets/gear.js';
@@ -68,8 +68,8 @@ function fmtDate(ms) {
 
 // ───────── State ─────────
 const state = (() => {
-  try { return { layout: 'gt', theme: 'sober', ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; }
-  catch (_) { return { layout: 'gt', theme: 'sober' }; }
+  try { return { layout: 'gt', theme: DEFAULT_THEME, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; }
+  catch (_) { return { layout: 'gt', theme: DEFAULT_THEME }; }
 })();
 
 let widgets = [];
@@ -108,7 +108,7 @@ function buildSelectors() {
   const themeSel = document.getElementById('theme-select');
   for (const t of THEMES) {
     const opt = document.createElement('option');
-    opt.value = t; opt.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    opt.value = t; opt.textContent = THEME_LABELS[t] ?? t;
     if (t === state.theme) opt.selected = true;
     themeSel.appendChild(opt);
   }

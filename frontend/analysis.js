@@ -9,7 +9,7 @@
  * Les graphiques (vitesse, gaz/frein) sont tracés sur canvas avec l'axe X
  * normalisé sur le temps de tour (0 → 1).
  */
-import { THEMES } from './layouts.js';
+import { THEMES, THEME_LABELS, DEFAULT_THEME } from './layouts.js';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const COLOR_A  = '#00d4ff';
@@ -34,11 +34,11 @@ const themeSel = document.getElementById('theme-select');
 const saved = (() => {
   try { return JSON.parse(localStorage.getItem('fh6.dashboard') || '{}'); } catch { return {}; }
 })();
-let currentTheme = saved.theme || 'sober';
+let currentTheme = saved.theme || DEFAULT_THEME;
 
 for (const t of THEMES) {
   const o = document.createElement('option');
-  o.value = t; o.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+  o.value = t; o.textContent = THEME_LABELS[t] ?? t;
   if (t === currentTheme) o.selected = true;
   themeSel.appendChild(o);
 }

@@ -380,13 +380,16 @@ Définis dans `frontend/layouts.js`. Chaque layout est un tableau d'items `{ id,
 
 ## Thèmes
 
-4 fichiers CSS dans `frontend/themes/` :
+5 fichiers CSS dans `frontend/themes/` (liste dans `layouts.js` : `THEMES`, `THEME_LABELS`, `DEFAULT_THEME`) :
+- `overflow92` — **thème par défaut des nouveaux utilisateurs** : charte OverFlow92 (nuit #04101C, holo #4CC9FF, or #F5B53C, vert piste #7EE06A ; rouge #FF3B4E réservé aux alertes et au point « En direct » via `--live`), cartes à coin coupé (clip-path + diagonale en `::after`), polices Exo 2 (`--font-title`) et Share Tech Mono (`--font-mono`), chiffres proportionnels à la carte (`container-type: size`, `cqmin`)
 - `sober` — noir/gris professionnel
 - `neon` — cyan/magenta sur fond sombre
 - `retro` — ambre sur fond très sombre, style vintage
 - `f1` — rouge/blanc sur fond noir, style Ferrari MFD
 
-Variables CSS principales : `--bg`, `--card`, `--text`, `--accent`, `--accent2`, `--warn`, `--danger`.
+Variables CSS principales : `--bg`, `--bg-elev`, `--text`, `--accent`, `--accent-2`, `--good`, `--warn`, `--danger`, `--live`, `--font-mono`.
+
+Le thème est choisi par `shared/theme-boot.js` (script classique dans le `<head>`, avant l'affichage) : thème enregistré dans `localStorage` (`fh6.dashboard`) sinon `DEFAULT_THEME`. Polices : `shared/fonts.css` (`@font-face` vers `frontend/fonts/`, licences OFL jointes). Les widgets canvas lisent les couleurs et la police avec `themeVar()`. Un test (`tests/test_theme.py`) vérifie que chaque thème listé, les polices et le logo existent.
 
 ---
 

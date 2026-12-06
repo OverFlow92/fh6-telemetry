@@ -164,4 +164,7 @@ export const LAYOUTS = {
   custom3: { label: 'Perso 3', custom: true, items: [] },
 };
 
-export const THEMES = ['sober', 'neon', 'retro', 'f1'];
+export const THEMES = ['overflow92', 'sober', 'neon', 'retro', 'f1'];
+export const THEME_LABELS = { overflow92: 'OverFlow92', sober: 'Sober', neon: 'Neon', retro: 'Retro', f1: 'F1' };
+// Thème des nouveaux utilisateurs ; ceux qui ont déjà choisi un thème (localStorage) gardent le leur.
+export const DEFAULT_THEME = 'overflow92';

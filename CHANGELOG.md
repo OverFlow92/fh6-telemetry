@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.1] - à publier
+## [1.0.1] - 2026-12-06
 
 ### Ajouts
 - **Mode démo** dans la fenêtre de `FH6Telemetry.exe` : données simulées pour régler le dashboard avant de jouer, sans le jeu. Le dashboard affiche « DÉMO (données simulées) ». Rien n'est enregistré dans la base, et la démo se met en retrait dès que le jeu envoie de vraies données (`backend/demo.py`, tests dans `tests/test_demo.py`).

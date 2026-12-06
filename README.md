@@ -24,6 +24,7 @@ Un projet **OverFlow92**.
 - **17 widgets**, **8 dispositions**, **4 thèmes**, éditeur glisser-déposer (3 dispositions personnalisables)
 - **Sessions enregistrées** (SQLite) et **replay** avec scrubber et vitesse ×0,5 à ×4
 - **Vue mobile** et **accès réseau local** (tablette, téléphone, second PC)
+- **Mode démo** intégré à l'exécutable : régler le dashboard avant de jouer, sans lancer le jeu
 - **Export CSV** d'une session, page d'analyse
 - **`.exe` autonome, sans Python** (PyInstaller) ; installation depuis les sources en option pour les développeurs
 
@@ -104,18 +105,28 @@ Utile pour modifier le code ou compiler l'exécutable. **Python 3.11 ou supérie
 
 ---
 
-## Test sans le jeu (Fake Transmitter)
+## Mode démo : régler le dashboard avant de jouer
 
-Le faux émetteur est un **outil de développement** : il nécessite Python (installation des sources, voir ci-dessus) et n'est pas inclus dans `FH6Telemetry.exe`.
+Dans la fenêtre de `FH6Telemetry.exe`, cliquez sur **« Activer le mode démo »** : le dashboard s'anime avec des données simulées (vitesse, régime, tours, pneus…), ce qui permet de choisir une disposition, un thème ou de déplacer les widgets **sans lancer le jeu**.
 
-Pour tester le dashboard sans lancer FH6 :
+- Le dashboard affiche **« DÉMO (données simulées) »** à la place de « En direct ».
+- **Aucune session n'est enregistrée** : la démo n'écrit rien dans votre base.
+- Dès que le jeu envoie de vraies données, la démo se met en retrait toute seule.
+- Cliquez sur **« Arrêter le mode démo »** quand vous avez fini.
+- Astuce : lancer `FH6Telemetry.exe --demo` (par exemple depuis un raccourci) démarre directement en mode démo.
+
+## Faux émetteur (développeurs)
+
+Le faux émetteur est un **outil de développement** qui envoie de faux paquets UDP, comme le ferait le jeu (il enregistre donc de vraies sessions de test). Il nécessite Python (installation des sources, voir ci-dessus) et n'est pas inclus dans `FH6Telemetry.exe` ; le mode démo ci-dessus utilise le même générateur de données.
+
+Pour tester sans lancer FH6 :
 
 1. Lancez d'abord **`START.bat`**
 2. Lancez **`FAKE_TRANSMITTER.bat`** et choisissez une durée
 
 Le transmetteur simule une session à 60 Hz avec accélérations, freinages, changements de rapport, impacts, glissades, etc.
 
-> **État des tests :** FH6 Télémétrie a été testé et validé avec le vrai jeu par son auteur et par deux autres joueurs de Forza Horizon 6. Le faux émetteur (`FAKE_TRANSMITTER.bat`) permet de tester sans le jeu.
+> **État des tests :** FH6 Télémétrie a été testé et validé avec le vrai jeu par son auteur et par deux autres joueurs de Forza Horizon 6. Le mode démo de l'exécutable (ou `FAKE_TRANSMITTER.bat` pour les développeurs) permet de tester sans le jeu.
 
 ---
 

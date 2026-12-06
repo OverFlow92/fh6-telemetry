@@ -37,6 +37,16 @@ app = FastAPI(title="FH6 Telemetry", lifespan=lifespan)
 app.include_router(router)
 
 
+@app.middleware("http")
+async def revalidate_static_files(request, call_next):
+    """Le navigateur revalide les fichiers statiques à chaque chargement (ETag → 304,
+    quasi gratuit) : après une mise à jour, plus de dashboard.js périmé en cache."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
     await connect(ws)

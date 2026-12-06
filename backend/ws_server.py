@@ -68,7 +68,10 @@ async def broadcast_loop() -> None:
 
             if fresh:
                 _was_fresh = True
-                payload = json.dumps(pkt.to_dashboard_dict())
+                data = pkt.to_dashboard_dict()
+                if buffer.is_demo():
+                    data["demo"] = True
+                payload = json.dumps(data)
             elif _was_fresh:
                 # Un seul heartbeat "déconnecté" pour que le UI réagisse immédiatement
                 _was_fresh = False

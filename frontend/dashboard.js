@@ -457,13 +457,13 @@ class Dashboard {
     document.getElementById('no-data').classList.add('hidden');
   }
 
-  onStatus({ connected, pps }) {
+  onStatus({ connected, pps, demo }) {
     const dot   = document.getElementById('status-dot');
     const text  = document.getElementById('status-text');
     const ppsEl = document.getElementById('status-pps');
     if (connected) {
       dot.className    = 'dot live';
-      text.textContent = 'En direct';
+      text.textContent = demo ? 'DÉMO (données simulées)' : 'En direct';
       ppsEl.textContent = `${pps} pkt/s`;
     } else {
       dot.className    = 'dot dead';

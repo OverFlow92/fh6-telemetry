@@ -51,6 +51,7 @@ export class TelemetryClient {
         // Server sends {connected:false} as a disconnection heartbeat.
         if (data.connected === false) { this._lastPacketAt = 0; this._emitStatus(); return; }
         this._lastPacketAt = Date.now();
+        this._demo = data.demo === true;
         this._pktCount++;
         for (const fn of this._packetHandlers) fn(data);
       } catch (err) { console.error('WS parse error', err); }
@@ -70,7 +71,7 @@ export class TelemetryClient {
   _emitStatus() {
     const connected = this._ws && this._ws.readyState === WebSocket.OPEN
       && (Date.now() - this._lastPacketAt) < 3000;
-    const status = { connected, pps: Math.round(this._pps) };
+    const status = { connected, pps: Math.round(this._pps), demo: !!this._demo && connected };
     for (const fn of this._statusHandlers) fn(status);
   }
 }

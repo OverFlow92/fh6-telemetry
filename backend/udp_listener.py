@@ -17,7 +17,7 @@ class _UDPProtocol(asyncio.DatagramProtocol):
     def datagram_received(self, data: bytes, addr: tuple) -> None:
         pkt = parse(data)
         if pkt is not None:
-            buffer.push(pkt)
+            buffer.push(pkt)  # paquet réel : la démo se met en retrait
             recorder.record(data, pkt)
 
     def error_received(self, exc: Exception) -> None:

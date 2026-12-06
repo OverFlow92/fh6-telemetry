@@ -436,6 +436,9 @@ import { MonWidget } from './widgets/mon-widget.js';
 
 ## Outils de développement
 
+### Mode démo (intégré à l'exécutable)
+`backend/demo.py` (`DemoFeeder`) pousse des paquets simulés (même générateur que le faux émetteur) **directement dans le buffer**, sans passer par l'enregistreur : aucune fausse session en base. `buffer.push(pkt, demo=True)` ; `buffer.real_fresh()` permet à la démo de se taire quand un vrai paquet UDP arrive ; `buffer.is_demo()` ajoute `"demo": true` au payload WebSocket (badge « DÉMO » dans le dashboard). Bouton dans `desktop_app.py`.
+
 ### Fake Transmitter
 ```bash
 # Session infinie à 60 Hz

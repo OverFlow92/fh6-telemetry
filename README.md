@@ -115,9 +115,13 @@ Le bouton **Presets** (en haut) ouvre la liste de vos dispositions. Vous pouvez 
 - **Reprise de l'existant** : vos anciens « Perso 1/2/3 » sont repris automatiquement, une seule fois par appareil.
 - **Sauvegarde** : copiez le fichier `data/presets.json`. Limites : 200 presets, 60 modules par preset.
 
-| Éditeur (mode édition) | Preset téléphone vertical |
+| Éditeur : la case verte montre où le module se posera |
+|---|
+| <img src="docs/img/editeur.jpg" alt="Éditeur de preset avec la case fantôme verte" width="760"> |
+
+| Preset « Téléphone 1 vertical » | Preset « Téléphone 1 horizontal » |
 |---|---|
-| <img src="docs/img/editeur.jpg" alt="Éditeur de preset" width="460"> | <img src="docs/img/preset-telephone.jpg" alt="Preset Téléphone 1 vertical" width="300"> |
+| <img src="docs/img/preset-telephone.jpg" alt="Preset Téléphone 1 vertical" width="300"> | <img src="docs/img/preset-telephone-horizontal.jpg" alt="Preset Téléphone 1 horizontal" width="420"> |
 
 ---
 

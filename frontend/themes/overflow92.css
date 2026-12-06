@@ -99,7 +99,7 @@ body {
 .widget { container-type: size; }          /* taille des chiffres = proportionnelle à la carte */
 .widget .big-value {
   font-family: var(--font-mono);
-  font-size: clamp(1.7rem, 13cqmin, 3.9rem) !important;
+  font-size: clamp(1.3rem, 13cqmin, 3.9rem) !important;
   color: var(--text);
   text-shadow: 0 0 16px rgba(76, 201, 255, 0.35);
 }

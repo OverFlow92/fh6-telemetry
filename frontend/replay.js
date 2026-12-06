@@ -1,4 +1,6 @@
 import { LAYOUTS, THEMES, THEME_LABELS, DEFAULT_THEME } from './layouts.js';
+import { placeStyle } from './shared/grid.js';
+import { presetsApi, fillLayoutSelect, resolveLayout, upgradeLayoutKey } from './shared/presets.js';
 import { Speedometer } from './widgets/speedometer.js';
 import { Tachometer } from './widgets/tachometer.js';
 import { GearIndicator } from './widgets/gear.js';
@@ -73,6 +75,7 @@ const state = (() => {
 })();
 
 let widgets = [];
+let presets = [];   // presets perso (serveur), partagés entre appareils
 let session = null;
 let packets = [];    // [{t_ms, ...dashboard data}, ...]
 let t0 = 0;          // first t_ms of session
@@ -92,12 +95,7 @@ function applyTheme(name) {
 
 function buildSelectors() {
   const layoutSel = document.getElementById('layout-select');
-  for (const [k, cfg] of Object.entries(LAYOUTS)) {
-    const opt = document.createElement('option');
-    opt.value = k; opt.textContent = cfg.label;
-    if (k === state.layout) opt.selected = true;
-    layoutSel.appendChild(opt);
-  }
+  fillLayoutSelect(layoutSel, LAYOUTS, presets, state.layout);
   layoutSel.addEventListener('change', e => {
     state.layout = e.target.value;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -124,17 +122,14 @@ function rebuildWidgets() {
   for (const w of widgets) w.dispose();
   widgets = [];
   grid.innerHTML = '';
-  const layout = LAYOUTS[state.layout] || LAYOUTS.gt;
-  // For custom presets, load items saved by the dashboard editor
-  const items = layout.custom
-    ? (JSON.parse(localStorage.getItem(`fh6.custom.${state.layout}`) || 'null') || [])
-    : layout.items;
-  for (const item of items) {
+  // Prédéfini, ou preset perso (placement libre) enregistré par le serveur
+  const layout = resolveLayout(state.layout, LAYOUTS, presets);
+  grid.classList.toggle('free', layout.custom);
+  for (const item of layout.items) {
     const W = WIDGETS[item.id];
     if (!W) continue;
     const el = document.createElement('div');
-    el.style.gridColumn = `span ${item.w}`;
-    el.style.gridRow = `span ${item.h}`;
+    Object.assign(el.style, placeStyle(item));
     grid.appendChild(el);
     widgets.push(new W(el, item.opts || {}));
   }
@@ -290,6 +285,8 @@ function initFullscreen() {
 
 // ───────── Boot ─────────
 applyTheme(state.theme);
+try { presets = await presetsApi.list(); } catch (_) { presets = []; }
+state.layout = upgradeLayoutKey(state.layout);
 buildSelectors();
 rebuildWidgets();
 wireControls();

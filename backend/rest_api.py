@@ -1,13 +1,19 @@
 import csv
 import io
+import json
+import re
+import unicodedata
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
 from . import db
 from .buffer import buffer
 from .packet_parser import parse
+from .presets import (
+    PresetImport, PresetIn, PresetNotFound, PresetPatch, TooManyPresets, store as preset_store,
+)
 from .session_recorder import recorder
 
 router = APIRouter(prefix="/api")
@@ -159,3 +165,63 @@ def get_packets(session_id: int, start_t_ms: int = 0, end_t_ms: int | None = Non
         d["t_ms"] = r["t_ms"]
         out.append(d)
     return {"session_id": session_id, "count": len(out), "packets": out}
+
+
+# ───────────────────── Presets de disposition (partagés entre appareils) ────────────────────
+
+def _slug(name: str) -> str:
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-zA-Z0-9]+", "-", ascii_name).strip("-").lower()[:40] or "preset"
+
+
+@router.get("/presets")
+def list_presets():
+    return {"presets": preset_store.all()}
+
+
+@router.post("/presets", status_code=201)
+def create_preset(body: PresetIn):
+    try:
+        return preset_store.create(body.name, body.items)
+    except TooManyPresets as e:
+        raise HTTPException(409, str(e))
+
+
+# Import d'un fichier exporté (déclaré AVANT /presets/{preset_id} pour ne pas être pris pour un id)
+@router.post("/presets/import", status_code=201)
+def import_preset(body: PresetImport):
+    try:
+        return preset_store.create(body.name, body.items)
+    except TooManyPresets as e:
+        raise HTTPException(409, str(e))
+
+
+@router.put("/presets/{preset_id}")
+def update_preset(preset_id: str, body: PresetPatch):
+    try:
+        return preset_store.update(preset_id, name=body.name, items=body.items)
+    except PresetNotFound:
+        raise HTTPException(404, "preset not found")
+
+
+@router.delete("/presets/{preset_id}", status_code=204)
+def delete_preset(preset_id: str):
+    try:
+        preset_store.delete(preset_id)
+    except PresetNotFound:
+        raise HTTPException(404, "preset not found")
+    return Response(status_code=204)
+
+
+@router.get("/presets/{preset_id}/export")
+def export_preset(preset_id: str):
+    try:
+        preset = preset_store.get(preset_id)
+    except PresetNotFound:
+        raise HTTPException(404, "preset not found")
+    payload = json.dumps(preset_store.export_payload(preset), ensure_ascii=False, indent=1)
+    return Response(
+        payload,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{_slug(preset["name"])}.fh6preset.json"'},
+    )

@@ -21,7 +21,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=["httpx", "pytest"],   # outils de test : inutiles dans l'exécutable
     noarchive=False,
 )
 pyz = PYZ(a.pure)

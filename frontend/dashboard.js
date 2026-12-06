@@ -1,5 +1,10 @@
 import { TelemetryClient } from './shared/ws-client.js';
 import { LAYOUTS, THEMES, THEME_LABELS, DEFAULT_THEME } from './layouts.js';
+import { COLS, MAX_ROWS, MAX_H, clamp, placeStyle, collides, findFreeSpot, bottomRow, packFlow } from './shared/grid.js';
+import {
+  presetsApi, customKey, fillLayoutSelect, resolveLayout, migrateLegacyPresets, upgradeLayoutKey,
+} from './shared/presets.js';
+import { PresetManager } from './shared/preset-manager.js';
 
 import { Speedometer }   from './widgets/speedometer.js';
 import { Tachometer }    from './widgets/tachometer.js';
@@ -74,41 +79,24 @@ const ALL_WIDGET_DEFS = [
 ];
 
 const STORAGE_KEY = 'fh6.dashboard';
+const SAVE_DELAY_MS = 500;
 
 class Dashboard {
   constructor() {
     this.grid         = document.getElementById('grid');
     this.widgets      = [];
-    this.currentItems = [];   // [{id, w, h}, …] mirroring the live grid
+    this.currentItems = [];   // [{id, x, y, w, h}, …] mirroring the live grid (x/y absents pour les presets prédéfinis)
+    this.current      = null; // disposition affichée : { key, id?, label, custom, items }
+    this.presets      = [];   // presets perso, venus du serveur (partagés entre appareils)
+    this.presetsError = false;
     this.editMode     = false;
+    this._dirty       = false;
+    this._saveTimer   = null;
 
     this.state = this._loadState();
-    this._populateSelectors();
     this._applyTheme(this.state.theme);
-    this.applyLayout(this.state.layout);
-
-    // ── Topbar events ──────────────────────────────────────────────
-    document.getElementById('layout-select').addEventListener('change', e => {
-      this.state.layout = e.target.value;
-      this._saveState();
-      this.applyLayout(this.state.layout);
-    });
-    document.getElementById('theme-select').addEventListener('change', e => {
-      this.state.theme = e.target.value;
-      this._saveState();
-      this._applyTheme(this.state.theme);
-    });
-    document.getElementById('btn-edit').addEventListener('click',
-      () => this._toggleEditMode());
-    document.getElementById('btn-add-widget').addEventListener('click',
-      () => this._openPicker());
-
-    // ── Picker modal events ────────────────────────────────────────
-    document.getElementById('picker-close').addEventListener('click',
-      () => this._closePicker());
-    document.getElementById('picker-backdrop').addEventListener('click', e => {
-      if (e.target === document.getElementById('picker-backdrop')) this._closePicker();
-    });
+    this._populateThemeSelector();
+    this._bindTopbar();
 
     // ── Fullscreen ────────────────────────────────────────────────
     this._initFullscreen();
@@ -121,6 +109,50 @@ class Dashboard {
     this.ws = new TelemetryClient(`ws://${location.host}/ws`);
     this.ws.onPacket(d => this.onPacket(d));
     this.ws.onStatus(s => this.onStatus(s));
+
+    this.ready = this._init();
+  }
+
+  async _init() {
+    try {
+      this.presets = await presetsApi.list();
+      const legacy = await migrateLegacyPresets();          // anciens « Perso 1/2/3 » du navigateur
+      if (Object.keys(legacy).length) this.presets = await presetsApi.list();
+    } catch (e) {
+      console.warn('Presets indisponibles :', e);
+      this.presets = [];
+      this.presetsError = true;
+    }
+    const upgraded = upgradeLayoutKey(this.state.layout);
+    if (upgraded !== this.state.layout) { this.state.layout = upgraded; this._saveState(); }
+    this._populateLayoutSelector();
+    this.applyLayout(this.state.layout);
+    this.manager = new PresetManager(this._managerHost());
+    // Un autre appareil a pu modifier les presets : on resynchronise au retour sur l'onglet.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') this._syncPresets();
+    });
+  }
+
+  _bindTopbar() {
+    document.getElementById('layout-select').addEventListener('change', e => {
+      this.state.layout = e.target.value;
+      this._saveState();
+      this.applyLayout(this.state.layout);
+    });
+    document.getElementById('theme-select').addEventListener('change', e => {
+      this.state.theme = e.target.value;
+      this._saveState();
+      this._applyTheme(this.state.theme);
+    });
+    document.getElementById('btn-edit').addEventListener('click', () => this._onEditClick());
+    document.getElementById('btn-add-widget').addEventListener('click', () => this._openPicker());
+    document.getElementById('btn-presets').addEventListener('click', () => this.manager && this.manager.open());
+
+    document.getElementById('picker-close').addEventListener('click', () => this._closePicker());
+    document.getElementById('picker-backdrop').addEventListener('click', e => {
+      if (e.target === document.getElementById('picker-backdrop')) this._closePicker();
+    });
   }
 
   // ── Fullscreen ────────────────────────────────────────────────────
@@ -166,7 +198,7 @@ class Dashboard {
     }
   }
 
-  // ── State ──────────────────────────────────────────────────────────
+  // ── State (réglages propres à cet appareil : thème, preset affiché) ─
   _loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -176,29 +208,111 @@ class Dashboard {
   }
   _saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); }
 
-  _customKey(name) { return `fh6.custom.${name}`; }
-  _getCustomItems(name) {
-    try {
-      return JSON.parse(localStorage.getItem(this._customKey(name)) || 'null') || [];
-    } catch { return []; }
+  // ── Presets partagés (serveur) ────────────────────────────────────
+  _managerHost() {
+    return {
+      getPresets:    () => this.presets,
+      getBuiltins:   () => LAYOUTS,
+      getCurrentKey: () => this.current.key,
+      select:        key => { this.state.layout = key; this._saveState(); this.applyLayout(key); },
+      create:        (name, items) => this._createPreset(name, items),
+      duplicate:     key => this._duplicate(key),
+      rename:        (id, name) => this._renamePreset(id, name),
+      remove:        id => this._removePreset(id),
+      importPreset:  obj => this._importPreset(obj),
+      startEditing:  () => { if (this.current.custom) this._setEditMode(true); },
+      refresh:       () => this._syncPresets(true),
+    };
   }
-  _saveCustomItems() {
-    if (LAYOUTS[this.state.layout]?.custom) {
-      localStorage.setItem(this._customKey(this.state.layout),
-                           JSON.stringify(this.currentItems));
+
+  _requirePresets() {
+    if (this.presetsError) throw new Error('Les presets perso sont indisponibles (serveur injoignable).');
+  }
+
+  async _createPreset(name, items) {
+    this._requirePresets();
+    const p = await presetsApi.create(name, items);
+    this.presets.push(p);
+    this._populateLayoutSelector();
+    return p;
+  }
+
+  async _duplicate(key) {
+    const src = resolveLayout(key, LAYOUTS, this.presets);
+    const items = src.custom ? src.items : packFlow(src.items);   // un preset prédéfini est converti en positions
+    const base = src.label.replace(/ \(copie\)$/, '');            // évite « … (copie) (copie) »
+    const p = await this._createPreset(`${base} (copie)`, items);
+    this.state.layout = customKey(p.id);
+    this._saveState();
+    this.applyLayout(this.state.layout);
+    return p;
+  }
+
+  async _renamePreset(id, name) {
+    this._requirePresets();
+    const p = await presetsApi.update(id, { name });
+    this._replacePreset(p);
+    if (this.current.id === id) this.current.label = p.name;
+    this._populateLayoutSelector();
+    return p;
+  }
+
+  async _removePreset(id) {
+    this._requirePresets();
+    await presetsApi.remove(id);
+    this.presets = this.presets.filter(p => p.id !== id);
+    if (this.current.id === id) {
+      this._dirty = false;
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
+      this.state.layout = 'gt';
+      this._saveState();
+      this.applyLayout('gt');
+    } else {
+      this._populateLayoutSelector();
+    }
+  }
+
+  async _importPreset(obj) {
+    this._requirePresets();
+    const p = await presetsApi.importFile(obj);
+    this.presets.push(p);
+    this.state.layout = customKey(p.id);
+    this._saveState();
+    this.applyLayout(this.state.layout);
+    return p;
+  }
+
+  _replacePreset(p) {
+    const i = this.presets.findIndex(x => x.id === p.id);
+    if (i >= 0) this.presets[i] = p; else this.presets.push(p);
+  }
+
+  /** Recharge les presets (changements faits depuis un autre appareil). */
+  async _syncPresets(force = false) {
+    if (this.presetsError || this._saveTimer || this._dirty) return;
+    if (this.editMode && !force) return;
+    let list;
+    try { list = await presetsApi.list(); } catch (_) { return; }
+    if (JSON.stringify(list) === JSON.stringify(this.presets)) return;
+    const previous = this.presets.find(p => p.id === this.current?.id);
+    this.presets = list;
+    this._populateLayoutSelector();
+    if (!this.current?.custom) return;
+    const now = list.find(p => p.id === this.current.id);
+    if (!now) { this.state.layout = 'gt'; this._saveState(); this.applyLayout('gt'); return; }
+    if (!this.editMode && (!previous || JSON.stringify(previous.items) !== JSON.stringify(now.items))) {
+      this.applyLayout(this.current.key);
     }
   }
 
   // ── Selectors & Theme ──────────────────────────────────────────────
-  _populateSelectors() {
-    const layoutSel = document.getElementById('layout-select');
-    for (const [key, cfg] of Object.entries(LAYOUTS)) {
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = cfg.label;
-      if (key === this.state.layout) opt.selected = true;
-      layoutSel.appendChild(opt);
-    }
+  _populateLayoutSelector() {
+    const select = document.getElementById('layout-select');
+    fillLayoutSelect(select, LAYOUTS, this.presets, this.current ? this.current.key : this.state.layout);
+  }
+
+  _populateThemeSelector() {
     const themeSel = document.getElementById('theme-select');
     for (const t of THEMES) {
       const opt = document.createElement('option');
@@ -221,19 +335,20 @@ class Dashboard {
   }
 
   // ── Layout ────────────────────────────────────────────────────────
-  applyLayout(name) {
+  applyLayout(key) {
     this._setEditMode(false);
     this._disposeWidgets();
 
-    const layout = LAYOUTS[name] || LAYOUTS.gt;
-    this.currentItems = layout.custom
-      ? this._getCustomItems(name)
-      : layout.items.map(i => ({ ...i }));
+    const layout = resolveLayout(key, LAYOUTS, this.presets);
+    if (layout.key !== key) { this.state.layout = layout.key; this._saveState(); }
+    this.current      = layout;
+    this.currentItems = layout.items;
+    this.grid.classList.toggle('free', layout.custom);
+    this._populateLayoutSelector();
 
-    const isCustom = !!layout.custom;
-    document.getElementById('btn-edit').style.display       = isCustom ? '' : 'none';
+    document.getElementById('btn-edit').style.display       = '';
     document.getElementById('btn-add-widget').style.display = 'none';  // shown only in edit mode
-
+    this._setSaveState('');
     this._buildGrid();
   }
 
@@ -244,32 +359,60 @@ class Dashboard {
   }
 
   _buildGrid() {
-    const isCustom = !!LAYOUTS[this.state.layout]?.custom;
+    const isCustom = !!this.current?.custom;
 
     this.currentItems.forEach((item, i) => {
       const W = WIDGET_REGISTRY[item.id];
       if (!W) { console.warn('Unknown widget:', item.id); return; }
 
       const el = document.createElement('div');
-      el.style.gridColumn = `span ${item.w || 3}`;
-      el.style.gridRow    = `span ${item.h || 2}`;
+      Object.assign(el.style, placeStyle(item));
       this.grid.appendChild(el);
       this.widgets.push(new W(el, item.opts || {}));
 
       // Edit handles only for custom presets
       if (isCustom) this._addEditHandles(el, i);
     });
+    this._renderGuides();
+  }
+
+  /** Quadrillage visible en mode édition + lignes vides en bas pour pouvoir déposer plus bas. */
+  _renderGuides() {
+    this.grid.querySelectorAll('.cell-guide').forEach(n => n.remove());
+    if (!this.editMode || !this.current?.custom) { this.grid.style.gridTemplateRows = ''; return; }
+    const rows = Math.max(8, bottomRow(this.currentItems) + 4);
+    this.grid.style.gridTemplateRows = `repeat(${rows}, var(--row-h, 90px))`;
+    const frag = document.createDocumentFragment();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell-guide';
+        cell.style.gridColumn = String(c + 1);
+        cell.style.gridRow = String(r + 1);
+        frag.appendChild(cell);
+      }
+    }
+    this.grid.prepend(frag);
+  }
+
+  _gridMetrics() {
+    const gs = getComputedStyle(this.grid);
+    const gap   = parseFloat(gs.columnGap) || 12;
+    const padL  = parseFloat(gs.paddingLeft)  || 12;
+    const padR  = parseFloat(gs.paddingRight) || 12;
+    const rowH  = parseFloat(gs.gridAutoRows) || 90;
+    const innerW = this.grid.clientWidth - padL - padR;
+    const colW   = (innerW - (COLS - 1) * gap) / COLS;
+    return { gap, colUnit: colW + gap, rowUnit: rowH + gap };
   }
 
   // ── Edit handles ──────────────────────────────────────────────────
   _addEditHandles(el, index) {
-    // Drag handle
     const drag = document.createElement('span');
     drag.className = 'drag-handle';
     drag.textContent = '⠿';
     drag.title = 'Déplacer';
 
-    // Remove button
     const rm = document.createElement('button');
     rm.className = 'remove-btn';
     rm.type = 'button';
@@ -277,120 +420,145 @@ class Dashboard {
     rm.title = 'Supprimer';
     rm.addEventListener('click', () => this._removeWidget(index));
 
-    // Resize handle
     const resize = document.createElement('div');
     resize.className = 'resize-handle';
     resize.textContent = '◢';
     resize.title = 'Redimensionner';
 
-    // Tag element with its index (used by pointer-drag to identify drop target)
     el.dataset.wi = index;
-
     el.appendChild(drag);
     el.appendChild(rm);
     el.appendChild(resize);
 
-    // ── Pointer-based drag-to-reorder (works on mobile + desktop) ─
-    drag.addEventListener('pointerdown', e => {
-      if (!this.editMode) return;
-      e.preventDefault();
-      e.stopPropagation();
-      drag.setPointerCapture(e.pointerId);
+    drag.addEventListener('pointerdown',   e => this._startMove(e, el, index, drag));
+    resize.addEventListener('pointerdown', e => this._startResize(e, el, index, resize));
+  }
 
-      el.classList.add('dragging');
-      let dropTarget = null;
+  /** Déplacement libre : le module suit le pointeur, une case fantôme montre où il se posera. */
+  _startMove(e, el, index, handle) {
+    if (!this.editMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+    handle.setPointerCapture(e.pointerId);
 
-      const onMove = me => {
-        // Find which widget element the pointer is currently over
-        const allWidgets = [...this.grid.querySelectorAll('[data-wi]')];
-        let hit = null;
-        for (const w of allWidgets) {
-          if (w === el) continue;
-          const r = w.getBoundingClientRect();
-          if (me.clientX >= r.left && me.clientX <= r.right &&
-              me.clientY >= r.top  && me.clientY <= r.bottom) {
-            hit = w; break;
-          }
-        }
-        this.grid.querySelectorAll('.drag-over').forEach(n => n.classList.remove('drag-over'));
-        if (hit) { hit.classList.add('drag-over'); dropTarget = hit; }
-        else      { dropTarget = null; }
+    const m     = this._gridMetrics();
+    const item  = this.currentItems[index];
+    const start = { x: item.x, y: item.y };
+    const sx = e.clientX, sy = e.clientY, sScroll = window.scrollY;
+    let last   = { clientX: sx, clientY: sy };
+    let target = { ...start };
+    let valid  = true;
+
+    const ghost = document.createElement('div');
+    ghost.className = 'drop-ghost';
+    this.grid.appendChild(ghost);
+    el.classList.add('dragging');
+
+    const update = () => {
+      const dx = last.clientX - sx;
+      const dy = (last.clientY - sy) + (window.scrollY - sScroll);
+      el.style.transform = `translate(${dx}px, ${dy}px)`;
+      target = {
+        x: clamp(Math.round(start.x + dx / m.colUnit), 0, COLS - item.w),
+        y: clamp(Math.round(start.y + dy / m.rowUnit), 0, MAX_ROWS - item.h),
       };
+      valid = !collides({ ...item, ...target }, this.currentItems, index);
+      Object.assign(ghost.style, placeStyle({ ...item, ...target }));
+      ghost.classList.toggle('bad', !valid);
+    };
+    const onMove = me => { last = me; update(); };
+    // Défilement automatique près des bords de l'écran (dashboard plus grand que l'écran)
+    const scroller = setInterval(() => {
+      if (last.clientY > window.innerHeight - 60)      window.scrollBy(0, 16);
+      else if (last.clientY < 90 && window.scrollY > 0) window.scrollBy(0, -16);
+      else return;
+      update();
+    }, 30);
 
-      const onUp = () => {
-        drag.removeEventListener('pointermove', onMove);
-        drag.removeEventListener('pointerup',   onUp);
-        el.classList.remove('dragging');
-        this.grid.querySelectorAll('.drag-over').forEach(n => n.classList.remove('drag-over'));
-
-        if (!dropTarget) return;
-        const targetIdx = parseInt(dropTarget.dataset.wi, 10);
-        if (isNaN(targetIdx) || targetIdx === index) return;
-
-        const [moved] = this.currentItems.splice(index, 1);
-        const adjusted = targetIdx > index ? targetIdx - 1 : targetIdx;
-        this.currentItems.splice(adjusted, 0, moved);
-
+    const finish = commit => {
+      handle.removeEventListener('pointermove',   onMove);
+      handle.removeEventListener('pointerup',     onUp);
+      handle.removeEventListener('pointercancel', onCancel);
+      clearInterval(scroller);
+      el.style.transform = '';
+      el.classList.remove('dragging');
+      ghost.remove();
+      if (commit && valid && (target.x !== start.x || target.y !== start.y)) {
+        this.currentItems[index] = { ...item, ...target };
+        Object.assign(el.style, placeStyle(this.currentItems[index]));
         this._saveCustomItems();
-        this._disposeWidgets();
-        this._buildGrid();
-      };
+        this._renderGuides();
+      }
+    };
+    const onUp     = () => finish(true);
+    const onCancel = () => finish(false);
+    handle.addEventListener('pointermove',   onMove);
+    handle.addEventListener('pointerup',     onUp);
+    handle.addEventListener('pointercancel', onCancel);
+    update();
+  }
 
-      drag.addEventListener('pointermove', onMove);
-      drag.addEventListener('pointerup',   onUp);
-    });
+  /** Redimensionnement aimanté sur la grille ; une taille qui chevaucherait un autre module est refusée. */
+  _startResize(e, el, index, handle) {
+    if (!this.editMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+    handle.setPointerCapture(e.pointerId);
 
-    // ── Pointer resize ───────────────────────────────────────────
-    resize.addEventListener('pointerdown', e => {
-      if (!this.editMode) return;
-      e.preventDefault();
-      e.stopPropagation();
-      resize.setPointerCapture(e.pointerId);
+    const m    = this._gridMetrics();
+    const item = this.currentItems[index];
+    const sx = e.clientX, sy = e.clientY;
+    let size = { w: item.w, h: item.h };
 
-      // Snapshot start state
-      const elRect  = el.getBoundingClientRect();
-      const startX  = e.clientX, startY  = e.clientY;
-      const startElW = elRect.width, startElH = elRect.height;
-
-      // Grid metrics
-      const gs = getComputedStyle(this.grid);
-      const gap  = parseFloat(gs.columnGap) || 12;
-      const padL = parseFloat(gs.paddingLeft)  || 12;
-      const padR = parseFloat(gs.paddingRight) || 12;
-      const innerW = this.grid.clientWidth - padL - padR;
-      const colW   = (innerW - 11 * gap) / 12; // single column width
-      const colUnit = colW + gap;               // one span unit (col + gap)
-      const rowUnit = 90 + gap;                 // one row span unit (90px row + gap)
-
-      const onMove = me => {
-        const nW = Math.max(1, Math.min(12,
-          Math.round((startElW + me.clientX - startX + gap) / colUnit)));
-        const nH = Math.max(1, Math.min(20,
-          Math.round((startElH + me.clientY - startY + gap) / rowUnit)));
-        if (nW !== this.currentItems[index].w ||
-            nH !== this.currentItems[index].h) {
-          this.currentItems[index] = { ...this.currentItems[index], w: nW, h: nH };
-          el.style.gridColumn = `span ${nW}`;
-          el.style.gridRow    = `span ${nH}`;
-          // ResizeObserver inside canvas widgets fires automatically
-        }
-      };
-
-      const onUp = () => {
-        resize.removeEventListener('pointermove', onMove);
-        resize.removeEventListener('pointerup',   onUp);
+    const onMove = me => {
+      const nW = clamp(Math.round(item.w + (me.clientX - sx) / m.colUnit), 1, COLS - item.x);
+      const nH = clamp(Math.round(item.h + (me.clientY - sy) / m.rowUnit), 1, MAX_H);
+      if (nW === size.w && nH === size.h) return;
+      const candidate = { ...this.currentItems[index], w: nW, h: nH };
+      if (collides(candidate, this.currentItems, index)) return;   // on garde la dernière taille valide
+      size = { w: nW, h: nH };
+      this.currentItems[index] = candidate;
+      Object.assign(el.style, placeStyle(candidate));
+      // ResizeObserver inside canvas widgets fires automatically
+    };
+    const finish = commit => {
+      handle.removeEventListener('pointermove',   onMove);
+      handle.removeEventListener('pointerup',     onUp);
+      handle.removeEventListener('pointercancel', onCancel);
+      if (commit && (size.w !== item.w || size.h !== item.h)) {
         this._saveCustomItems();
-      };
-
-      resize.addEventListener('pointermove', onMove);
-      resize.addEventListener('pointerup',   onUp);
-    });
+        this._renderGuides();
+      }
+    };
+    const onUp     = () => finish(true);
+    const onCancel = () => finish(true);
+    handle.addEventListener('pointermove',   onMove);
+    handle.addEventListener('pointerup',     onUp);
+    handle.addEventListener('pointercancel', onCancel);
   }
 
   // ── Edit mode ─────────────────────────────────────────────────────
-  _toggleEditMode() { this._setEditMode(!this.editMode); }
+  async _onEditClick() {
+    if (this.editMode) { this._setEditMode(false); return; }
+    if (this.current.custom) { this._setEditMode(true); return; }
+    // Preset prédéfini : on édite une copie (les prédéfinis restent intacts).
+    try {
+      this._requirePresets();
+      const p = await this._createPreset(`${this.current.label} (perso)`, packFlow(this.current.items));
+      this.state.layout = customKey(p.id);
+      this._saveState();
+      this.applyLayout(this.state.layout);
+      this._setEditMode(true);
+      this._setSaveState('Copie créée : modifiable', 'ok');
+    } catch (err) {
+      this._setSaveState(err.message || 'Impossible de créer la copie', 'err');
+    }
+  }
+
+  _toggleEditMode() { this._onEditClick(); }
 
   _setEditMode(on) {
+    if (on && !this.current?.custom) return;
     this.editMode = on;
     const btn    = document.getElementById('btn-edit');
     const addBtn = document.getElementById('btn-add-widget');
@@ -402,7 +570,9 @@ class Dashboard {
       delete document.body.dataset.edit;
       btn.textContent    = '✏ Éditer';
       addBtn.style.display = 'none';
+      this._flushSave();
     }
+    this._renderGuides();
   }
 
   _removeWidget(index) {
@@ -411,6 +581,42 @@ class Dashboard {
     this._disposeWidgets();
     this._buildGrid();
     // body.dataset.edit is still set → handles remain visible
+  }
+
+  // ── Enregistrement automatique (serveur) ──────────────────────────
+  _setSaveState(text, kind = '') {
+    const el = document.getElementById('save-state');
+    if (!el) return;
+    el.textContent = text;
+    el.className = `save-state ${kind}`.trim();
+  }
+
+  _saveCustomItems() {
+    if (!this.current?.custom) return;
+    const p = this.presets.find(x => x.id === this.current.id);
+    if (p) p.items = this.currentItems.map(i => ({ ...i }));
+    this._dirty = true;
+    this._setSaveState('Enregistrement…');
+    clearTimeout(this._saveTimer);
+    this._saveTimer = setTimeout(() => this._flushSave(), SAVE_DELAY_MS);
+  }
+
+  async _flushSave() {
+    clearTimeout(this._saveTimer);
+    this._saveTimer = null;
+    if (!this._dirty || !this.current?.custom) return;
+    const id    = this.current.id;
+    const items = this.currentItems.map(i => ({ ...i }));
+    this._dirty = false;
+    try {
+      const saved = await presetsApi.update(id, { items });
+      const p = this.presets.find(x => x.id === id);
+      if (p) p.updated = saved.updated;
+      if (!this._dirty) this._setSaveState('Enregistré ✓', 'ok');
+    } catch (err) {
+      this._dirty = true;       // réessayé à la prochaine modification
+      this._setSaveState(`Échec de l'enregistrement : ${err.message}`, 'err');
+    }
   }
 
   // ── Widget picker ─────────────────────────────────────────────────
@@ -429,11 +635,14 @@ class Dashboard {
         btn.textContent += ' ✓';
       } else {
         btn.addEventListener('click', () => {
-          this.currentItems.push({ id: def.id, w: def.w, h: def.h });
+          const spot = findFreeSpot(def.w, def.h, this.currentItems);
+          this.currentItems.push({ id: def.id, x: spot.x, y: spot.y, w: Math.min(def.w, COLS), h: def.h });
           this._saveCustomItems();
           this._disposeWidgets();
           this._buildGrid();
           this._closePicker();
+          const added = this.grid.querySelectorAll('[data-wi]');
+          if (added.length) added[added.length - 1].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           // keep edit mode active
         });
       }

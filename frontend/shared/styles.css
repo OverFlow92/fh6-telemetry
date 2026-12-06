@@ -106,11 +106,22 @@ body {
 
 /* ────────── Dashboard grid ────────── */
 .dashboard {
+  --row-h: 90px;
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   grid-auto-rows: 90px;
   gap: var(--gap);
   padding: var(--gap);
+}
+
+/* Presets perso : placement libre sur 12 colonnes, quelle que soit la largeur de l'écran
+   (l'appareil et l'orientation se choisissent dans le nom du preset). */
+.dashboard.free {
+  grid-template-columns: repeat(12, 1fr) !important;
+  grid-auto-rows: var(--row-h) !important;
+}
+@media (max-width: 700px) {
+  .dashboard.free { gap: 6px; padding: 6px; }
 }
 
 /* ────────── Widget shell ────────── */
@@ -234,11 +245,9 @@ body {
   .topbar {
     gap: 8px;
     padding: 8px 10px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    flex-wrap: wrap;          /* deux lignes plutôt qu'un défilement caché : tout reste accessible */
   }
-  .topbar::-webkit-scrollbar { display: none; }
+  .topbar .spacer { display: none; }
 
   /* Hide verbose labels, keep selects side-by-side */
   .topbar label { display: none; }
@@ -377,12 +386,71 @@ body[data-edit] .resize-handle { display: flex; }
 
 /* Visual feedback during DnD */
 .widget.drag-over  { outline: 2px dashed var(--accent); outline-offset: -2px; }
-.widget.dragging   { opacity: 0.35; }
+.widget.dragging   { opacity: 0.85; z-index: 30; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+
+/* Quadrillage du mode édition + case fantôme (verte = libre, rouge = occupée) */
+.cell-guide {
+  border: 1px dashed color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.drop-ghost {
+  position: relative;
+  z-index: 15;
+  pointer-events: none;
+  border: 2px dashed var(--good);
+  background: color-mix(in srgb, var(--good) 14%, transparent);
+}
+.drop-ghost.bad {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+/* État de l'enregistrement automatique du preset */
+.save-state { font-size: 0.72rem; color: var(--text-dim); white-space: nowrap; }
+.save-state.ok  { color: var(--good); }
+.save-state.err { color: var(--danger); }
 
 /* Subtle "edit active" border on custom-preset widgets */
 body[data-edit] .widget {
   border-color: color-mix(in srgb, var(--border) 60%, var(--accent-2) 40%);
 }
+
+/* ────────── Fenêtre « Mes presets » ────────── */
+.pm-modal { max-width: 640px; max-height: 88vh; overflow-y: auto; }
+.pm-hint  { font-size: 0.74rem; color: var(--text-dim); line-height: 1.5; margin-bottom: 12px; }
+.pm-msg   { min-height: 1.2em; font-size: 0.78rem; margin-bottom: 8px; color: var(--text-dim); }
+.pm-msg.ok  { color: var(--good); }
+.pm-msg.err { color: var(--danger); }
+.pm-sub   { font-size: 0.7rem; color: var(--text-dim); letter-spacing: 0.1em; text-transform: uppercase; margin: 16px 0 8px; }
+.pm-list  { display: flex; flex-direction: column; gap: 6px; }
+.pm-empty { font-size: 0.78rem; color: var(--text-muted); padding: 8px 0; }
+.pm-row {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-elev-2); border: 1px solid var(--border); padding: 4px 6px;
+}
+.pm-row.current { border-color: var(--accent); }
+.pm-name {
+  flex: 1; text-align: left; background: transparent; border: none; color: var(--text);
+  font-family: var(--font-mono); font-size: 0.85rem; padding: 8px 6px; cursor: pointer; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pm-name:hover { color: var(--accent); }
+.pm-input {
+  flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--accent);
+  font-family: var(--font-mono); font-size: 0.85rem; padding: 7px 8px;
+}
+.pm-actions { display: flex; gap: 4px; }
+.pm-btn {
+  background: transparent; color: var(--text-dim); border: 1px solid var(--border);
+  font-size: 0.85rem; padding: 6px 10px; min-width: 38px; min-height: 36px; cursor: pointer;
+  font-family: var(--font-mono);
+}
+.pm-btn:hover { color: var(--accent); border-color: var(--accent); }
+.pm-btn.danger { color: var(--danger); border-color: var(--danger); }
+.pm-builtins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pm-footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.pm-primary { border-color: var(--accent); color: var(--accent); }
 
 /* ────────── Widget picker modal ────────── */
 .picker-backdrop {

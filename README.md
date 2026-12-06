@@ -21,7 +21,7 @@ Un projet **OverFlow92**.
 ## Fonctionnalités
 
 - **Temps réel** : UDP 60 Hz → FastAPI → WebSocket → navigateur
-- **17 widgets**, **8 dispositions**, **5 thèmes** (dont le thème **OverFlow92**, par défaut), éditeur glisser-déposer (3 dispositions personnalisables)
+- **17 widgets**, **8 dispositions**, **5 thèmes** (dont le thème **OverFlow92**, par défaut), **presets perso illimités** à placement libre, partagés entre vos appareils
 - **Sessions enregistrées** (SQLite) et **replay** avec scrubber et vitesse ×0,5 à ×4
 - **Vue mobile** et **accès réseau local** (tablette, téléphone, second PC)
 - **Mode démo** intégré à l'exécutable : régler le dashboard avant de jouer, sans lancer le jeu
@@ -79,7 +79,7 @@ Dans le jeu, allez dans :
 - **17 widgets** au choix : compteur, tachymètre, rapport, entrées, chrono, G-mètre, températures pneus, suspension, boost/carburant, minimap, traces, puissance/couple, aides (ABS/TC/ESP/LC), dégâts, stress mécanique, shift-lights
 - **8 layouts** préconfigurés : GT, F1, Rally, Drag, Sprint, Endurance, Cockpit F1, Diagnostic
 - **5 thèmes** : **OverFlow92** (par défaut : charte OverFlow92, accent vert piste, polices Exo 2 et Share Tech Mono), Sober, Neon, Retro, F1. Un thème déjà choisi est conservé après une mise à jour.
-- **3 layouts personnalisables** (Perso 1/2/3) — éditeur glisser-déposer
+- **Presets perso illimités** : placement libre, renommables, partagés entre appareils, export/import (voir [Presets](#presets--vos-propres-dispositions))
 
 ### Sessions enregistrées
 `http://localhost:8000/sessions.html`
@@ -95,6 +95,29 @@ Dans le jeu, allez dans :
 - Lecture/pause, vitesse ×0.5 / ×1 / ×2 / ×4
 - Scrubber horodaté, avance rapide ±5 s / ±30 s
 - Même widgets et layouts que le dashboard temps réel
+
+---
+
+## Presets : vos propres dispositions
+
+Le bouton **Presets** (en haut) ouvre la liste de vos dispositions. Vous pouvez en créer autant que vous voulez, les **renommer**, les **dupliquer**, les **supprimer**, les **exporter** et les **importer**.
+
+<p align="center">
+  <img src="docs/img/presets.jpg" alt="Fenêtre « Mes presets »" width="560">
+</p>
+
+- **Placement libre.** Cliquez sur **✏ Éditer** : un quadrillage apparaît. Déplacez un module avec sa poignée **⠿**, redimensionnez-le avec **◢**, retirez-le avec **✕**, ajoutez-en avec **＋ Widget**. Les modules s'aimantent à la grille (12 colonnes) et **ne peuvent pas se chevaucher** : la case fantôme est verte si la place est libre, rouge sinon. Les lignes vides en bas permettent de continuer à placer plus bas.
+- **Enregistrement automatique** : la mention « Enregistré ✓ » confirme que le preset est sauvegardé.
+- **Presets prédéfinis** (GT, F1, Rally…) : ils restent intacts. Les modifier crée une copie à votre nom (ou utilisez « Créer à partir d'un preset prédéfini » dans la fenêtre).
+- **Partagés entre vos appareils.** Les presets sont enregistrés par l'application (dans `data/presets.json`, à côté de l'exécutable) : le PC, la tablette et le téléphone connectés au même serveur voient **les mêmes presets**, et une modification faite sur l'un apparaît sur les autres au retour sur l'onglet.
+- **Un seul jeu de presets sur tous les écrans.** Concevez chaque preset pour un écran précis et dites-le dans le **nom** : « PC », « Tablette 1 horizontal », « Tablette 2 vertical », « Téléphone 1 vertical »… La liste est triée par nom, donc regroupée par appareil. La grille garde ses 12 colonnes quelle que soit la largeur de l'écran.
+- **Partage avec d'autres joueurs** : **⬇ Exporter** crée un fichier `.fh6preset.json` ; l'autre joueur le charge avec **⬆ Importer un fichier**. Le fichier ne contient que la disposition (noms de modules et positions).
+- **Reprise de l'existant** : vos anciens « Perso 1/2/3 » sont repris automatiquement, une seule fois par appareil.
+- **Sauvegarde** : copiez le fichier `data/presets.json`. Limites : 200 presets, 60 modules par preset.
+
+| Éditeur (mode édition) | Preset téléphone vertical |
+|---|---|
+| <img src="docs/img/editeur.jpg" alt="Éditeur de preset" width="460"> | <img src="docs/img/preset-telephone.jpg" alt="Preset Téléphone 1 vertical" width="300"> |
 
 ---
 

@@ -157,12 +157,9 @@ export const LAYOUTS = {
       { id: 'aids',          w:  4, h: 3 },
     ],
   },
-
-  // ── Custom presets (items stored in localStorage) ──────────────────
-  custom1: { label: 'Perso 1', custom: true, items: [] },
-  custom2: { label: 'Perso 2', custom: true, items: [] },
-  custom3: { label: 'Perso 3', custom: true, items: [] },
 };
+// Les presets perso (illimités, renommables) ne sont plus ici : ils sont enregistrés par le serveur
+// (voir shared/presets.js) pour être partagés entre les appareils. Format d'un module : { id, x, y, w, h }.
 
 export const THEMES = ['overflow92', 'sober', 'neon', 'retro', 'f1'];
 export const THEME_LABELS = { overflow92: 'OverFlow92', sober: 'Sober', neon: 'Neon', retro: 'Retro', f1: 'F1' };

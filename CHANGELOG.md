@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.0] - à publier
+
+**Presets personnalisables** (demande de Flow) : fini les 3 presets rigides.
+
+### Ajouts
+- **Presets perso illimités** : créer, **renommer**, dupliquer, supprimer (fenêtre « Presets »). Chaque preset est libre de nom : l'appareil et l'orientation se mettent dans le nom (« Tablette 1 vertical », « PC », « Téléphone horizontal »…), la liste est triée par nom.
+- **Stockés dans l'application** (`data/presets.json`, à côté de l'exécutable) au lieu du navigateur : **partagés entre tous les appareils** connectés au même serveur ; mise à jour au retour sur l'onglet.
+- **Export / import** d'un preset en fichier `.fh6preset.json` pour le sauvegarder ou le donner à un autre joueur (validation stricte à l'import).
+- **Placement libre** : chaque module a une position (x, y) et une taille sur la grille de 12 colonnes ; déplacement au pointeur (souris ou doigt) avec case fantôme verte/rouge, redimensionnement par le coin, quadrillage et lignes vides en mode édition, aimantation, **pas de chevauchement**. Enregistrement automatique (« Enregistré ✓ »).
+- Modifier un preset prédéfini crée une **copie modifiable** (les prédéfinis restent intacts) ; « Créer à partir d'un preset prédéfini » dans la fenêtre.
+- **Reprise de l'existant** : les anciens « Perso 1/2/3 » du navigateur sont convertis en presets du serveur, une fois par appareil (positions calculées comme le faisait la grille).
+- Le replay affiche aussi les presets perso. Sur écran étroit, l'en-tête passe sur deux lignes au lieu d'un défilement caché.
+- API : `/api/presets` (liste, création, modification, suppression, `/{id}/export`, `/import`).
+- Tests : stockage et API des presets (`tests/test_presets.py`) et logique de grille avec Node (`tests/js/grid.test.mjs`).
+
+### Notes
+- Un preset perso utilise toujours la grille de 12 colonnes, quelle que soit la largeur de l'écran : concevez-le pour l'appareil indiqué dans son nom.
+- Les presets sont dans le dossier `data/` : à sauvegarder avec lui.
+
 ## [1.0.2] - à publier
 
 Polish visuel : raccord avec la charte OverFlow92 (accent FH6 « vert piste »).

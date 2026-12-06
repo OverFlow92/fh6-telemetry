@@ -166,6 +166,12 @@ Un client mort est retiré automatiquement sans impacter les autres.
 | `PATCH` | `/api/sessions/{id}` | Renommer ou marquer comme favori |
 | `DELETE` | `/api/sessions/{id}` | Supprimer une session |
 | `GET` | `/api/sessions/{id}/packets` | Paquets décodés pour replay (`?limit=360000`) |
+| `GET` | `/api/presets` | Liste des presets de disposition (`{"presets":[{id,name,items,created,updated}]}`) |
+| `POST` | `/api/presets` | Crée un preset `{name, items}` (nom dédoublonné automatiquement) |
+| `PUT` | `/api/presets/{id}` | Renomme et/ou remplace les modules `{name?, items?}` |
+| `DELETE` | `/api/presets/{id}` | Supprime un preset |
+| `GET` | `/api/presets/{id}/export` | Fichier `.fh6preset.json` (`{"format":"fh6-telemetry-preset","version":1,name,items}`) |
+| `POST` | `/api/presets/import` | Importe un fichier exporté (validation stricte, renvoie le preset créé) |
 | `GET` | `/api/sessions/{id}/export` | Export CSV de toute la télémétrie de la session (téléchargement, 360 000 lignes max) |
 
 ---
@@ -359,6 +365,12 @@ dy = -g_lon * r   // axe longitudinal inversé (canvas Y down)
 ```
 
 ---
+
+## Presets perso (placement libre, partagés)
+
+Les presets perso sont enregistrés **côté serveur** dans `data/presets.json` (`backend/presets.py` : `PresetStore`, écriture atomique, fichier abîmé mis de côté en `presets.corrupt-<ts>.json`), donc partagés entre tous les appareils. Un module = `{id, x, y, w, h}` sur 12 colonnes (validation pydantic : identifiant `[a-z0-9-]{1,32}`, `x+w ≤ 12`, `h ≤ 20`, `y < 200`) ; limites : 200 presets, 60 modules, nom de 60 caractères.
+
+Frontend : `shared/grid.js` (fonctions pures : `placeStyle`, `collides`, `findFreeSpot`, `packFlow` qui convertit un ancien placement « dans l'ordre » en positions, `normalizeItems` ; testé avec Node dans `tests/js/grid.test.mjs`), `shared/presets.js` (API + liste déroulante + reprise des anciens `fh6.custom.customN` du navigateur), `shared/preset-manager.js` (fenêtre « Mes presets »), `dashboard.js` (éditeur : déplacement libre avec case fantôme, redimensionnement sans chevauchement, enregistrement auto après 500 ms, resynchronisation au retour sur l'onglet). La clé du preset affiché est `p:<id>` (ou une clé prédéfinie comme `gt`) dans `localStorage` (`fh6.dashboard`, propre à chaque appareil). Les presets prédéfinis (`layouts.js`) n'ont pas de x/y (placement dans l'ordre) ; en éditer un en crée une copie convertie par `packFlow`. Un preset perso utilise toujours la grille de 12 colonnes (`.dashboard.free`), quelle que soit la largeur d'écran.
 
 ## Layouts
 
